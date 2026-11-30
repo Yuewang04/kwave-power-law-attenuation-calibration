@@ -24,6 +24,6 @@ Diagnose why k-Wave's default dispersive mode produces large attenuation errors 
 4. **Full-band `y = 1.0` with `no_dispersion`** (`results/y1_no_dispersion_fullband.json`):
    - Error stays within `-0.16%` to `-1.59%` across `0.2–1.0 MHz` with unshifted `cp = 3100–3105 m/s`.
 5. **Audit of k-Wave built-in `fitPowerLawParams`** (`results/fit_power_law_params_audit.json`):
-   - Recovers target attenuation amplitude near `y = 1` (`-0.78%` to `-1.41%` for `y_desired in [1.00, 1.10]`), but introduces `+6.5%` to `+103.7%` superluminal phase-speed distortion (`cp = 3303–6316 m/s`), and still diverges for `y_desired = 0.99`.
+   - Recovers target attenuation amplitude near `y = 1` (`-0.78%` to `-1.41%` for `y_desired in [1.00, 1.10]`), but introduces a `+6.5%` to `+103.7%` unphysical phase-speed increase relative to `c0` (`cp = 3303–6316 m/s`), and still diverges for `y_desired = 0.99`.
 
 Reproduce the entire 1-D suite in MATLAB via `run_all_benchmarks` (or `python src/run_experiments.py`), or redraw all figures without MATLAB via `python src/run_experiments.py --plot-only` and `python src/plot_near_y1_frequency_scan.py`.

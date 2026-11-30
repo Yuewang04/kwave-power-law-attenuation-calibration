@@ -4,7 +4,7 @@
 
 [实验报告（PDF）](report.pdf)。LaTeX 源码：[`report.tex`](report.tex)，运行三遍 `pdflatex report.tex` 即可重建。
 
-> **核心观点：** 把文献衰减系数正确换算到 k-Wave 的幂律参数只是第一步——在色散极点 $y=1$ 附近，k-Wave 一阶分数阶拉普拉斯状态方程会出现剧烈的解析衰减畸变、超光速或大幅减速的相速度偏移，以及无条件的 Hadamard 椭圆型发散。本项目对参数换算与求解器底层物理进行了全链路端到端审计。
+> **核心观点：** 把文献衰减系数正确换算到 k-Wave 的幂律参数只是第一步——在色散极点 $y=1$ 附近，k-Wave 一阶分数阶拉普拉斯状态方程会出现剧烈的解析衰减畸变、相对参考声速 $c_0$ 的非物理相速度升高（$c_p > c_0$）或大幅减速（$c_p < c_0$），以及无条件的 Hadamard 椭圆型发散。本项目对参数换算与求解器底层物理进行了全链路端到端审计。
 
 ![MATLAB R2026a](https://img.shields.io/badge/MATLAB-R2026a-e86e05) ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab) [![CI](https://github.com/Yuewang04/kwave-power-law-attenuation-calibration/actions/workflows/reproduce.yml/badge.svg)](https://github.com/Yuewang04/kwave-power-law-attenuation-calibration/actions/workflows/reproduce.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-2ea44f)](LICENSE) [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.23804833-1073B1?logo=doi&logoColor=white)](https://doi.org/10.5281/zenodo.23804833)
 
@@ -25,10 +25,10 @@
 
 ## TL;DR
 
-- **前置前提（$y=2$ 参数换算）：** 将线性规律（$y=1$，1.8675 dB/(cm·MHz)）文献系数直接照抄进 k-Wave 的二次方 $y=2$ 模型，0.5 MHz 下的仿真衰减偏差高达 **−50.24%**；使用 $\alpha_{\mathrm{coeff}}(y)=\alpha_{\mathrm{lit}} f_0^{1-y}$（$f_0$ 单位为 MHz）换算后，误差降至 **−1.14%**（$R^2 = 0.999997$，相速 $c_p = 3103.0\text{ m/s}$）。
+- **前置前提（$y=2$ 参考频率参数换算）：** 将线性规律（$y=1$，1.8675 dB/(cm·MHz)）文献系数直接照抄进 k-Wave 的二次方 $y=2$ 模型，0.5 MHz 下的仿真衰减偏差高达 **−50.24%**；使用 $\alpha_{\mathrm{coeff}}(y)=\alpha_{\mathrm{lit}} f_0^{1-y}$（$f_0$ 单位为 MHz）在参考频率 $f_0$ 处匹配后，误差降至 **−1.14%**（$R^2 = 0.999997$，相速 $c_p = 3103.0\text{ m/s}$）；需注意离开 $f_0$ 后 $y=2$ 仍按二次方而非线性缩放。
 - **近 $y=1$ 衰减与相速度双重畸变：** 在默认色散模式下，k-Wave 实际求解的解析衰减为 $\alpha_{\mathrm{actual}}(\omega) = \alpha_0 \omega^y / [1 - (y+1)\alpha_0 c_0 \tan(\pi y/2)\omega^{y-1}]$。在 $y=1.01$ 时，0.2–1.0 MHz 全频段出现与频率几乎无关的 **−57.37%** 衰减亏损（解析预测：**−57.58%**），同时相速度暴增 **+54.8%**（$c_p = 4797.9$ vs $3100\text{ m/s}$），与 3-D 对照中 +57% 的峰值声压过量完全一致；在 $y=0.98$ 时，衰减暴涨 **+190.45%**（解析预测：**+201.51%**），而相速度跌至 $1818.7\text{ m/s}$。
 - **$y=0.99$ 处的无条件 Hadamard 爆炸：** 当状态方程有效刚度因子 $M(k_0) = 1 - \eta k_0^{y-1} \le 0$ 时（$y=0.99$ 处 $M(k_0) = -0.3505 < 0$），有效声速平方为负，双曲型波动方程退化为 **Hadamard 不适定椭圆型方程**。1-D（全频段及所有步长 `dt, dt/2, dt/4` 均暴发至 **−9.44×10³⁰¹ Pa**）与 3-D（MATLAB 与 CUDA 均暴发至 **~10³⁰ Pa**）表现出完全相同的无条件发散。
-- **官方方案审计（`fitPowerLawParams` vs `no_dispersion`）：** k-Wave 内置的 `fitPowerLawParams` 在 $y_{\mathrm{desired}} \in [1.00, 1.10]$ 可恢复衰减幅值（−0.78% 至 −1.41%），**但会保留 +54.7% 至 +103.7% 的超光速相速度畸变**（$c_p = 4797\text{--}6316\text{ m/s}$），且 $y_{\mathrm{desired}} = 0.99$ 依然发散。精确 $y=1$ 配合 `no_dispersion` 在 MATLAB CPU 上全频段（0.2–1.0 MHz）精度稳定在 −0.16% 至 −1.59%（$c_p \approx 3103\text{ m/s}$），但被实测 CUDA v1.3 二进制直接拒绝或静默忽略。
+- **官方方案审计（`fitPowerLawParams` vs `no_dispersion`）：** k-Wave 内置的 `fitPowerLawParams` 在 $y_{\mathrm{desired}} \in [1.00, 1.10]$ 可恢复衰减幅值（−0.78% 至 −1.41%），**但会保留相对参考声速 $c_0$ 高达 +54.7% 至 +103.7% 的非物理相速度升高**（$c_p = 4797\text{--}6316\text{ m/s}$），且 $y_{\mathrm{desired}} = 0.99$ 依然发散。精确 $y=1$ 配合 `no_dispersion` 在 MATLAB CPU 上全频段（0.2–1.0 MHz）精度稳定在 −0.16% 至 −1.59%（$c_p \approx 3103\text{ m/s}$），但被实测 CUDA v1.3 二进制直接拒绝或静默忽略。
 
 ## v1.1.0 科学修订与勘误说明
 
@@ -42,7 +42,7 @@
 
 | 路线 | 配置方案 | $f_0$ 处幅值误差 | 全频段 (0.2–1.0 MHz) | 相速度 $c_p$ | CUDA v1.3 兼容性 | 结论 |
 |---|---|---|---|---|---|---|
-| **Route A（首选推荐）** | `y = 2`，默认色散 + `f0^(1-y)` | **−1.14%** | 二次方增长 $(f/f_0)^1$ | 精确（`3103 m/s`，$\tan(\pi)=0$） | 安全 | **宽带/脉冲与 GPU 首选** |
+| **Route A（首选推荐）** | `y = 2`，默认色散 + `f0^(1-y)` | **−1.14%** | 二次方增长 $(f/f_0)^1$（仅在 $f_0$ 匹配） | 精确（`3103 m/s`，$\tan(\pi)=0$） | 安全 | **窄带 $f_0$ 匹配与 GPU 首选** |
 | **Route B** | `y = 1`，`alpha_mode = 'no_dispersion'` | **−0.49%** | **−0.16% 至 −1.59%** | 恒定（`3103 m/s`，无 KK 色散） | **被 CUDA v1.3 拒绝** | 仅限 MATLAB CPU 窄带/线性全频段 |
 | **Route C（避坑禁用）** | $y \in [0.80, 1.35] \setminus \{1\}$，默认色散 | **−57% 至 +190%**，或爆炸 | 严重畸变 | **1351–4798 m/s** | $y=0.99$ 爆炸；忽略 `no_dispersion` | **高危陷阱区**，严禁直接使用 |
 | **Route D (`fitPowerLawParams`)** | $y=1$ 附近调用内置反解优化 | **−0.78% 至 −1.41%** ($y \ge 1$) | 匹配目标幂律 | **+55% 至 +104% 畸变**；$y=0.99$ 爆炸 | 同样存在 GPU 陷阱 | **破坏经颅聚焦相位，慎用** |
@@ -70,6 +70,8 @@ $$
 \frac{\alpha_{\mathrm{kwave}}(f)}{\alpha_{\mathrm{lit}}(f)}=\left(\frac{f}{f_0}\right)^{y-1}.
 $$
 
+> **宽频适用性说明：** 该换算本质上是**参考频率 $f_0$ 处的单频匹配（reference-frequency matching）**，并非整个频段与线性衰减等价。当 $y=2$ 时，衰减仅在 $f_0$ 处与文献线性规律一致，离开 $f_0$ 后会按 $f/f_0$ 倍偏离（例如 $0.5 f_0$ 处减半、$2 f_0$ 处翻倍）。对于频谱较宽的短脉冲仿真，必须评估离频段二次方缩放的影响。
+
 ### 2. 为什么默认色散在 $y=1$ 附近必然崩坏
 
 在 k-Wave 的吸收状态方程（`kspaceFirstOrder1D.m` / `kspaceFirstOrder_createAbsorptionVariables.m`）中，声压由两个分数阶拉普拉斯算子共同决定：
@@ -92,7 +94,7 @@ $$
 c_p(\omega) \approx c_0 \sqrt{1 - \eta k_0^{y-1}}.
 $$
 
-当 $y=2$ 时，$\tan(\pi) = 0 \implies \eta = 0$，色散项严格归零。当 $y \to 1^+$ 时，$\tan(\pi y/2) < 0$ 使分母 $> 1$（衰减被抑制、相速度超光速 $c_p > c_0$）；当 $y \to 1^-$ 时，$\tan(\pi y/2) > 0$ 使分母 $< 1$（衰减暴涨、相速度急降 $c_p < c_0$），直至越过 $M(k) \le 0$ 发生爆炸。
+当 $y=2$ 时，$\tan(\pi) = 0 \implies \eta = 0$，色散项严格归零。当 $y \to 1^+$ 时，$\tan(\pi y/2) < 0$ 使分母 $> 1$（衰减被抑制、相速度相对参考声速 $c_0$ 非物理升高 $c_p > c_0$）；当 $y \to 1^-$ 时，$\tan(\pi y/2) > 0$ 使分母 $< 1$（衰减暴涨、相速度急降 $c_p < c_0$），直至越过 $M(k) \le 0$ 发生爆炸。
 
 ## Part 1：参考频率校准与指数扫描
 
@@ -177,7 +179,7 @@ $$
 | 1.50 | `(2.7385, 1.5149)` | 稳定 | −1.66% | 3134.6 | +1.1% |
 | 2.00 | `(3.7349, 2.0000)` | 稳定 | −1.14% | 3103.0 | +0.1% |
 
-**核心警示：** `fitPowerLawParams` 确实能在 $y \ge 1$ 恢复衰减**幅值**，但因为保留了默认色散项，会在 $y=1$ 附近留下 **+55% 至 +104% 的超光速相速度畸变**（颅骨声速翻倍直接毁掉经颅聚焦相位），且无法挽救 $y=0.99$ 的发散。
+**核心警示：** `fitPowerLawParams` 确实能在 $y \ge 1$ 恢复衰减**幅值**，但因为保留了默认色散项，会在 $y=1$ 附近留下**相对参考声速 $c_0$ 高达 +55% 至 +104% 的非物理相速度升高**（颅骨声速翻倍直接毁掉经颅聚焦相位），且无法挽救 $y=0.99$ 的发散。
 
 ### 2. 皮质骨示例（`c = 2800 m/s`, `rho = 1900 kg/m³`）与 `no_dispersion` 全频段对照
 
@@ -202,22 +204,34 @@ $$
 
 ## 结论
 
-为同时避开代数换算失配与分数阶拉普拉斯奇点，建议在需要保留色散相位或使用 GPU/CUDA 加速的仿真中**统一采用 $y=2$ 配合 $\alpha_{\mathrm{coeff}} = \alpha_{\mathrm{lit}} f_0^{1-y}$（$f_0$ 用 MHz）**。仅当确认使用 MATLAB CPU 求解器、需要线性全频段衰减且可忽略 Kramers–Kronig 相位耦合时，才可使用 $y=1$ 配合 `no_dispersion`；切勿在 $y \approx 1$ 默认色散或 `fitPowerLawParams` 下忽视相速度畸变。
+为同时避开代数换算失配与分数阶拉普拉斯奇点，建议在需要保证相速度精度或使用 GPU/CUDA 加速的仿真中**采用 $y=2$ 配合 $\alpha_{\mathrm{coeff}} = \alpha_{\mathrm{lit}} f_0^{1-y}$（$f_0$ 用 MHz）进行参考频率匹配**（同时注意离开 $f_0$ 后衰减按二次方而非线性缩放）。仅当确认使用 MATLAB CPU 求解器、需要线性全频段衰减且可忽略 Kramers–Kronig 相位耦合时，才可使用 $y=1$ 配合 `no_dispersion`；切勿在 $y \approx 1$ 默认色散或 `fitPowerLawParams` 下忽视相速度畸变。
 
 ## 复现
 
-> [!TIP]
-> **极速图表重绘与解析自检（无需 MATLAB）：**
-> ```bash
-> pip install -r requirements.txt
-> python src/simulate_1d.py
-> python src/run_experiments.py --plot-only
-> python src/plot_near_y1_frequency_scan.py
-> ```
+本项目将依赖与复现流程清晰分为三层，轻量解析校验与图表重绘无需 MATLAB 许可：
 
-### 完整 MATLAB 1-D 实验复现
+| 层级 | 内容范围 | 所需环境 | GitHub Actions CI 是否运行 |
+|---|---|---|---|
+| **1. Python 解析自检** | 单位换算、参考频率匹配与解析 PDE 校验（`src/simulate_1d.py`，非 k-Wave 数值求解器） | Python 3.11+，`requirements.txt`（`numpy`、`matplotlib`） | 是 |
+| **2. Python 图表重绘** | 基于仓库内已提交的 `results/*.json` 重绘 `figures/` 全部 9 张图 | Python 3.11+，`requirements.txt`（`numpy`、`matplotlib`） | 是 |
+| **3. MATLAB 数值基准复现** | 重跑全部 1-D k-Wave 仿真并重新生成 `results/*.json`（含可选 3-D CUDA 对照） | **MATLAB R2026a + k-Wave 1.4.1** 加入 `PATH`（GPU 对照另需 `kspaceFirstOrder-CUDA v1.3`） | 否（需本地 MATLAB/k-Wave） |
 
-若本机已将 MATLAB（`R2026a` + k-Wave `1.4.1`）加入 `PATH`：
+### 第 1 & 2 层：纯 Python 解析自检与图表重绘（无需 MATLAB）
+
+```bash
+pip install -r requirements.txt
+
+# 第 1 层：解析参数换算与 PDE 校验
+python src/simulate_1d.py
+
+# 第 2 层：基于已提交 JSON 重绘全部图表
+python src/run_experiments.py --plot-only
+python src/plot_near_y1_frequency_scan.py
+```
+
+### 第 3 层：完整 MATLAB + k-Wave 数值基准复现
+
+若本机已安装 **MATLAB R2026a** 与 **k-Wave 1.4.1** 并加入 `PATH`：
 
 ```bash
 python src/run_experiments.py

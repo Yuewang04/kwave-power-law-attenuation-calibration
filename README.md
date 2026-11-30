@@ -4,7 +4,7 @@
 
 [Experimental report (PDF)](report.pdf). LaTeX source: [`report.tex`](report.tex); rebuild with `pdflatex report.tex`, three passes.
 
-> **Key idea:** Correctly converting a literature attenuation coefficient to k-Wave's power-law parameterization is only the prerequisite—near the dispersion pole $y=1$, k-Wave's first-order fractional-Laplacian state equation exhibits large analytical attenuation distortion, superluminal or slowed phase speed, and unconditional Hadamard elliptic blow-up. This project audits both parameter transfer and solver physics end-to-end.
+> **Key idea:** Correctly converting a literature attenuation coefficient to k-Wave's power-law parameterization is only the prerequisite—near the dispersion pole $y=1$, k-Wave's first-order fractional-Laplacian state equation exhibits large analytical attenuation distortion, unphysical phase-speed increase ($c_p > c_0$) or severe slowing ($c_p < c_0$), and unconditional Hadamard elliptic blow-up. This project audits both parameter transfer and solver physics end-to-end.
 
 ![MATLAB R2026a](https://img.shields.io/badge/MATLAB-R2026a-e86e05) ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab) [![CI](https://github.com/Yuewang04/kwave-power-law-attenuation-calibration/actions/workflows/reproduce.yml/badge.svg)](https://github.com/Yuewang04/kwave-power-law-attenuation-calibration/actions/workflows/reproduce.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-2ea44f)](LICENSE) [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.23804833-1073B1?logo=doi&logoColor=white)](https://doi.org/10.5281/zenodo.23804833)
 
@@ -25,10 +25,10 @@
 
 ## TL;DR
 
-- **Prerequisite (Parameter Transfer at $y=2$):** Copying a linear literature coefficient ($y=1$, `1.8675 dB/(cm·MHz)`) directly into k-Wave's quadratic $y=2$ model biases simulated attenuation at $0.5\text{ MHz}$ by **−50.24%**. Rescaling via $\alpha_{\mathrm{coeff}}(y)=\alpha_{\mathrm{lit}} f_0^{1-y}$ (`f0` in MHz) reduces the error to **−1.14%** ($R^2 = 0.999997$, $c_p = 3103.0\text{ m/s}$).
+- **Prerequisite (Reference-Frequency Parameter Transfer at $y=2$):** Copying a linear literature coefficient ($y=1$, `1.8675 dB/(cm·MHz)`) directly into k-Wave's quadratic $y=2$ model biases simulated attenuation at $0.5\text{ MHz}$ by **−50.24%**. Rescaling via $\alpha_{\mathrm{coeff}}(y)=\alpha_{\mathrm{lit}} f_0^{1-y}$ (`f0` in MHz) matches the linear target at $f_0$ and reduces the error to **−1.14%** ($R^2 = 0.999997$, $c_p = 3103.0\text{ m/s}$); away from $f_0$, the $y=2$ model still scales quadratically rather than linearly.
 - **Near-$y=1$ Attenuation & Phase-Speed Distortion:** Under k-Wave's default dispersive mode, the fractional-Laplacian equation of state delivers the exact analytical attenuation $\alpha_{\mathrm{actual}}(\omega) = \alpha_0 \omega^y / [1 - (y+1)\alpha_0 c_0 \tan(\pi y/2)\omega^{y-1}]$. At $y=1.01$, k-Wave yields a **−57.37%** frequency-independent attenuation deficit across $0.2\text{--}1.0\text{ MHz}$ (analytical: **−57.58%**) *and* shifts phase speed by **+54.8%** ($c_p = 4797.9$ vs $3100\text{ m/s}$), matching the **+57%** excess peak pressure in the 3-D control. At $y=0.98$, attenuation jumps by **+190.45%** (analytical: **+201.51%**) while phase speed drops to $1818.7\text{ m/s}$.
 - **Unconditional Hadamard Blow-Up at $y=0.99$:** When $1 - \eta k^{y-1} \le 0$ ($M(k_0) = -0.3505 < 0$ at $y=0.99$), the effective squared sound speed becomes negative and the wave equation turns Hadamard-elliptic. Both 1-D (**−9.44×10³⁰¹ Pa** across all frequencies $0.2\text{--}1.0\text{ MHz}$ and timesteps `dt, dt/2, dt/4`) and 3-D (**~10³⁰ Pa** in MATLAB and CUDA) explode unconditionally.
-- **Workaround Audit (`fitPowerLawParams` vs `no_dispersion`):** k-Wave's built-in `fitPowerLawParams` restores attenuation amplitude near $y=1$ (−0.78% to −1.41% for $y_{\mathrm{desired}} \in [1.00, 1.10]$) **but preserves +54.7% to +103.7% superluminal phase-speed distortion** ($c_p = 4797\text{--}6316\text{ m/s}$) and still diverges for $y_{\mathrm{desired}} = 0.99$. Exact $y=1$ with `no_dispersion` tracks the linear law over the full $0.2\text{--}1.0\text{ MHz}$ band (−0.16% to −1.59%, $c_p \approx 3103\text{ m/s}$) in MATLAB, but is rejected/ignored by the tested CUDA v1.3 binary.
+- **Workaround Audit (`fitPowerLawParams` vs `no_dispersion`):** k-Wave's built-in `fitPowerLawParams` restores attenuation amplitude near $y=1$ (−0.78% to −1.41% for $y_{\mathrm{desired}} \in [1.00, 1.10]$) **but preserves a +54.7% to +103.7% unphysical phase-speed increase relative to $c_0$** ($c_p = 4797\text{--}6316\text{ m/s}$) and still diverges for $y_{\mathrm{desired}} = 0.99$. Exact $y=1$ with `no_dispersion` tracks the linear law over the full $0.2\text{--}1.0\text{ MHz}$ band (−0.16% to −1.59%, $c_p \approx 3103\text{ m/s}$) in MATLAB, but is rejected/ignored by the tested CUDA v1.3 binary.
 
 ## v1.1.0 Scientific Revision & Erratum Note
 
@@ -42,7 +42,7 @@ Relative to v1.0.0, **v1.1.0** resolves every experimental and engineering limit
 
 | Route | Configuration | Amplitude at $f_0$ | Full-band ($0.2\text{--}1.0\text{ MHz}$) | Phase speed $c_p$ | CUDA v1.3 safety | Verdict |
 |---|---|---|---|---|---|---|
-| **Route A (Recommended)** | `y = 2`, default dispersion + `f0^(1-y)` | **−1.14%** | Quadratic $(f/f_0)^1$ | Exact (`3103 m/s`, $\tan(\pi)=0$) | Safe | **Default choice** for pulsed/broadband & GPU |
+| **Route A (Recommended)** | `y = 2`, default dispersion + `f0^(1-y)` | **−1.14%** | Quadratic $(f/f_0)^1$ (matched at $f_0$ only) | Exact (`3103 m/s`, $\tan(\pi)=0$) | Safe | **Default choice** for narrowband $f_0$-matched & GPU runs |
 | **Route B** | `y = 1`, `alpha_mode = 'no_dispersion'` | **−0.49%** | **−0.16% to −1.59%** | Constant (`3103 m/s`, no KK) | **Rejected by CUDA v1.3** | MATLAB CPU narrowband/linear-band only |
 | **Route C (Avoid)** | $y \in [0.80, 1.35] \setminus \{1\}$, default dispersion | **−57% to +190%**, or blow-up | Distorted | **1351–4798 m/s** | Blow-up at $y=0.99$; ignores `no_dispersion` | **Trap zone** — do not use |
 | **Route D (`fitPowerLawParams`)** | Built-in optimizer near $y=1$ | **−0.78% to −1.41%** ($y \ge 1$) | Matched to target power | **+55% to +104% distortion**; diverges for $y=0.99$ | Same GPU trap | **Unsafe for phase-sensitive focusing** |
@@ -70,6 +70,8 @@ $$
 \frac{\alpha_{\mathrm{kwave}}(f)}{\alpha_{\mathrm{lit}}(f)}=\left(\frac{f}{f_0}\right)^{y-1}.
 $$
 
+> **Broadband caveat:** This rescaling performs **reference-frequency matching at $f_0$**, not broadband equivalence. For $y=2$, attenuation matches the linear literature law at $f_0$ and deviates by a factor of $f/f_0$ away from $f_0$ (e.g., half the linear target at $0.5 f_0$ and twice at $2 f_0$). For broadband pulses whose spectral energy spans a wide band, the off-$f_0$ quadratic scaling must be taken into account.
+
 ### 2. Why default dispersion breaks near $y = 1$
 
 In k-Wave's absorbing state equation (`kspaceFirstOrder1D.m` / `kspaceFirstOrder_createAbsorptionVariables.m`), pressure is updated via two fractional-Laplacian operators:
@@ -92,7 +94,7 @@ $$
 c_p(\omega) \approx c_0 \sqrt{1 - \eta k_0^{y-1}}.
 $$
 
-At $y=2$, $\tan(\pi) = 0 \implies \eta = 0$, so dispersion vanishes and the solver delivers $\alpha_0 \omega^2$ at $c_0$. Near $y = 1^+$, $\tan(\pi y/2) < 0$ makes the denominator $> 1$ (suppressing attenuation and driving superluminal $c_p > c_0$). Near $y = 1^-$, $\tan(\pi y/2) > 0$ makes the denominator $< 1$ (amplifying attenuation and slowing $c_p < c_0$) until $M(k) \le 0$ triggers exponential blow-up.
+At $y=2$, $\tan(\pi) = 0 \implies \eta = 0$, so dispersion vanishes and the solver delivers $\alpha_0 \omega^2$ at $c_0$. Near $y = 1^+$, $\tan(\pi y/2) < 0$ makes the denominator $> 1$ (suppressing attenuation and driving an unphysical phase-speed increase $c_p > c_0$). Near $y = 1^-$, $\tan(\pi y/2) > 0$ makes the denominator $< 1$ (amplifying attenuation and slowing $c_p < c_0$) until $M(k) \le 0$ triggers exponential blow-up.
 
 ## Part 1: Reference-frequency calibration and exponent sweep
 
@@ -137,7 +139,7 @@ Homogeneous 1-D MATLAB k-Wave setup: `alpha_lit = 1.867466 dB/(cm·MHz)` (`21.5 
 
 Scanning $f \in [0.2, 1.0]\text{ MHz}$ confirms the analytical predictions across the band (`results/near_y_frequency_y*.json` and `results/controls_y098.json`):
 
-- **$y = 1.01$ (`M(k0) = +2.35 > 0`):** Attenuation deficit stays flat at **−56.71% to −58.38%** across $0.2\text{--}1.0\text{ MHz}$ ($R^2 = 0.974\text{--}0.99993$; analytical: **−57.45% to −57.74%**), with superluminal phase speed **$c_p = 4689\text{--}4798\text{ m/s}$** (analytical: $4752.7\text{ m/s}$ at $0.5\text{ MHz}$).
+- **$y = 1.01$ (`M(k0) = +2.35 > 0`):** Attenuation deficit stays flat at **−56.71% to −58.38%** across $0.2\text{--}1.0\text{ MHz}$ ($R^2 = 0.974\text{--}0.99993$; analytical: **−57.45% to −57.74%**), with an unphysical phase-speed increase to **$c_p = 4689\text{--}4798\text{ m/s}$** relative to $c_0 = 3100\text{ m/s}$ (analytical: $4752.7\text{ m/s}$ at $0.5\text{ MHz}$).
 - **$y = 1.02$ (`M(k0) = +1.68 > 0`):** Attenuation deficit is **−40.71% to −43.88%** ($R^2 \ge 0.99996$; analytical: **−40.05% to −41.19%**), with $c_p = 3934\text{--}4032\text{ m/s}$.
 - **$y = 0.98$ (`M(k0) = +0.325 > 0`):** Attenuation rises to **+190.45%** at $0.5\text{ MHz}$ ($R^2 = 0.999997$; analytical: **+201.51%**) and phase speed slows to **$c_p = 1818.7\text{ m/s}$** (analytical: $1767.0\text{ m/s}$). Timestep refinement (`dt, dt/2, dt/4`) leaves peak error unchanged (`+190.45%, +190.18%, +190.15%`, $R^2 = 1.0000$) and agrees with gated FFT spectral fits (`+171.3%` to `+172.6%`).
 - **$y = 0.99$ (`M(k0) = −0.3505 < 0`):** Unconditional Hadamard blow-up across all 7 frequencies ($|p|_{\max} = 5.9\times 10^{301}\text{ to }9.4\times 10^{301}\text{ Pa}$) and all timesteps `dt, dt/2, dt/4` (`9.44e301, 5.99e301, 6.15e301 Pa`), with `p_min_neg = -8.96e301 Pa` and `p_max_pos = +1.03e-4 Pa` at sensor 1.
@@ -177,7 +179,7 @@ k-Wave provides `fitPowerLawParams(a0, y, c0, f_min, f_max)` to invert the dispe
 | 1.50 | `(2.7385, 1.5149)` | stable | −1.66% | 3134.6 | +1.1% |
 | 2.00 | `(3.7349, 2.0000)` | stable | −1.14% | 3103.0 | +0.1% |
 
-**Key finding:** `fitPowerLawParams` rescues **amplitude** for $y \ge 1$, **but leaves a +55% to +104% superluminal phase-speed error** near $y=1$ (and fails to stabilize $y_{\mathrm{desired}} = 0.99$). For transcranial focusing, a factor-of-2 skull sound-speed error completely misplaces the focal spot.
+**Key finding:** `fitPowerLawParams` rescues **amplitude** for $y \ge 1$, **but leaves a +55% to +104% unphysical phase-speed increase relative to $c_0$** near $y=1$ (and fails to stabilize $y_{\mathrm{desired}} = 0.99$). For transcranial focusing, a factor-of-2 skull sound-speed error completely misplaces the focal spot.
 
 ### 2. Worked cortical-bone example (`c = 2800 m/s`, `rho = 1900 kg/m³`) & full-band `no_dispersion`
 
@@ -202,22 +204,34 @@ In an isolated 3-D homogeneous control ($48 \times 20 \times 20$, $c=2800\text{ 
 
 ## Conclusion
 
-To avoid both algebraic mismatch and the fractional-Laplacian singularity in k-Wave, **use $y=2$ with $\alpha_{\mathrm{coeff}} = \alpha_{\mathrm{lit}} f_0^{1-y}$ (`f0` in MHz)** whenever phase coupling and GPU/CUDA portability matter. Use $y=1$ with `no_dispersion` only on CPU MATLAB paths when linear broadband attenuation is strictly required and Kramers–Kronig phase dispersion is expendable; never rely on $y \approx 1$ under default dispersion or `fitPowerLawParams` without checking phase-speed distortion.
+To avoid both algebraic mismatch and the fractional-Laplacian singularity in k-Wave, **use $y=2$ with $\alpha_{\mathrm{coeff}} = \alpha_{\mathrm{lit}} f_0^{1-y}$ (`f0` in MHz)** as a **reference-frequency-matched** configuration whenever phase-speed accuracy and GPU/CUDA portability matter (keeping in mind that attenuation scales quadratically rather than linearly away from $f_0$). Use $y=1$ with `no_dispersion` only on CPU MATLAB paths when linear broadband attenuation is strictly required and Kramers–Kronig phase dispersion is expendable; never rely on $y \approx 1$ under default dispersion or `fitPowerLawParams` without checking phase-speed distortion.
 
 ## Reproduction
 
-> [!TIP]
-> **Instant Figure & Unit-Test Reproduction (No MATLAB Required):**
-> ```bash
-> pip install -r requirements.txt
-> python src/simulate_1d.py
-> python src/run_experiments.py --plot-only
-> python src/plot_near_y1_frequency_scan.py
-> ```
+Dependencies are separated into three tiers so lightweight checks and figure regeneration do not require a MATLAB license:
 
-### Full MATLAB 1-D Reproduction
+| Tier | Scope | Requirements | Run in GitHub Actions CI? |
+|---|---|---|---|
+| **1. Python analytical self-check** | Unit conversion, parameter matching, and analytical PDE checks (`src/simulate_1d.py`; not a k-Wave numerical solver) | Python 3.11+, `requirements.txt` (`numpy`, `matplotlib`) | Yes |
+| **2. Python figure plotting** | Regenerate all 9 figures in `figures/` from committed `results/*.json` files | Python 3.11+, `requirements.txt` (`numpy`, `matplotlib`) | Yes |
+| **3. MATLAB numerical benchmarks** | Re-run all 1-D k-Wave simulations and regenerate `results/*.json` (plus optional 3-D CUDA control) | **MATLAB R2026a + k-Wave 1.4.1** on `PATH` (optional GPU control: `kspaceFirstOrder-CUDA v1.3`) | No (requires local MATLAB/k-Wave) |
 
-With MATLAB (`R2026a` + k-Wave `1.4.1`) on `PATH`:
+### Tier 1 & 2: Python-Only Analytical Checks & Plotting (No MATLAB Required)
+
+```bash
+pip install -r requirements.txt
+
+# Tier 1: analytical parameter-transfer & PDE sanity checks
+python src/simulate_1d.py
+
+# Tier 2: regenerate all figures from committed results/*.json
+python src/run_experiments.py --plot-only
+python src/plot_near_y1_frequency_scan.py
+```
+
+### Tier 3: Full MATLAB + k-Wave Numerical Benchmarks
+
+With **MATLAB R2026a** and **k-Wave 1.4.1** installed and on `PATH`:
 
 ```bash
 python src/run_experiments.py

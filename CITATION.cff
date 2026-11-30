@@ -10,8 +10,8 @@ abstract: >-
   from linear literature attenuation at 0.5 MHz reduces y=2 error from -50.24%
   to -1.14%. Near y=1, default dispersion follows the exact Treeby-Cox
   denominator 1 - (y+1)*a0*c0*tan(pi*y/2)*w^(y-1): y=1.01 yields a -57.37%
-  attenuation deficit (-57.58% analytical) and +54.8% superluminal phase-speed
-  shift (cp=4798 vs 3100 m/s), while y=0.98 yields +190.45% attenuation (+201.51%
+  attenuation deficit (-57.58% analytical) and +54.8% unphysical phase-speed
+  increase relative to c0 (cp=4798 vs 3100 m/s), while y=0.98 yields +190.45% attenuation (+201.51%
   analytical, cp=1819 m/s). At y=0.99, effective stiffness M(k0)=-0.3505 < 0
   renders the wave equation Hadamard-elliptic, causing unconditional blow-up
   in both 1-D (-9.4e301 Pa) and 3-D (~1e30 Pa) across all timesteps. k-Wave's
