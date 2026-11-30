@@ -1,2 +1,5 @@
+# Python-only dependencies for analytical checks (src/simulate_1d.py)
+# and figure plotting from committed JSON results (--plot-only / plot_near_y1_frequency_scan.py).
+# Full numerical benchmarks additionally require MATLAB R2026a + k-Wave 1.4.1 (see README.md).
 numpy>=1.24
 matplotlib>=3.7
