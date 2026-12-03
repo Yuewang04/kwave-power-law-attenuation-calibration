@@ -23,6 +23,8 @@ from constants import (
     matched_alpha_coeff,
     neper2db,
     treeby_actual_attenuation_db_cm,
+    treeby_phase_speed_m_s,
+    treeby_self_consistent_dispersion,
     treeby_stiffness_multiplier,
 )
 
@@ -82,6 +84,19 @@ def run_self_tests():
     m_099 = treeby_stiffness_multiplier(0.5, a0_099, 0.99, c_bone)
     assert m_099 < 0.0, f"Expected negative effective stiffness at y=0.99, got {m_099}"
     assert math.isnan(treeby_actual_attenuation_db_cm(0.5, a0_099, 0.99, c_bone))
+
+    # 5. Self-consistent complex dispersion at y=0.98 (~+191.8% vs +190.45% k-Wave)
+    a0_098 = matched_alpha_coeff(alpha_lit_dB_cm_MHz, 0.98, 0.5)
+    att_sc_098, cp_sc_098 = treeby_self_consistent_dispersion(0.5, a0_098, 0.98, c_bone)
+    err_sc_098 = (att_sc_098 - target) / target * 100.0
+    assert 190.0 < err_sc_098 < 193.0, f"Expected ~+191.77% at y=0.98, got {err_sc_098:.2f}%"
+    assert 1780.0 < cp_sc_098 < 1800.0, f"Expected ~1787 m/s at y=0.98, got {cp_sc_098:.1f}"
+
+    # 6. fitPowerLawParams(y_desired=0.99) dispersive CFL mechanism: M(k0) > 0, CFL_eff > 0.8
+    m_fit_099 = treeby_stiffness_multiplier(0.5, 15.751747599821494, 1.0153784486699537, c_bone)
+    cp_fit_099 = treeby_phase_speed_m_s(0.5, 15.751747599821494, 1.0153784486699537, c_bone)
+    cfl_eff_099 = 0.3 * (cp_fit_099 / c_bone)
+    assert m_fit_099 > 8.0 and cfl_eff_099 > 0.85, "Expected positive stiffness with dispersive CFL violation"
     print("[✓] All analytical estimator & PDE regime self-tests passed.")
 
 

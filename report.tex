@@ -9,7 +9,7 @@
 \maketitle
 
 \begin{abstract}
-We audit power-law bone-like acoustic attenuation in k-Wave (MATLAB R2026a and CUDA v1.3) by separating algebraic reference-frequency parameter transfer from the intrinsic fractional-Laplacian solver dispersion physics near $y=1$. Under a standard interior-source 1-D benchmark (\texttt{source\_idx = 35}, \texttt{PML = 20}, 180~$\mu$s record, recording both $p_{\max}$ and $p_{\min}$), matching a linear literature coefficient at $f_0 = 0.5$~MHz reduces the $y=2$ calibration error from $-50.24\%$ to $-1.14\%$ ($R^2 = 0.999997$, $c_p = 3103.0$~m/s). Near $y=1$, default dispersion strictly obeys the Treeby--Cox analytical denominator $1 - (y+1)\alpha_0 c_0 \tan(\pi y/2)\omega^{y-1}$: at $y=1.01$, attenuation suffers a frequency-independent $-56.71\%$ to $-58.38\%$ deficit ($-57.58\%$ analytical at $0.5$~MHz) alongside a $+54.8\%$ superluminal phase-speed shift ($c_p = 4797.9$ vs.\ $3100$~m/s), matching a $+57\%$ peak-pressure excess in a 3-D control; at $y=0.98$, attenuation jumps by $+190.45\%$ ($+201.51\%$ analytical) while $c_p$ drops to $1818.7$~m/s. At $y=0.99$, negative effective stiffness $M(k_0) = -0.3505 < 0$ renders the wave equation Hadamard-elliptic, causing unconditional blow-up in both 1-D ($-9.44\times 10^{301}$~Pa across all frequencies and timesteps) and 3-D ($\sim 10^{30}$~Pa). Auditing k-Wave's built-in \texttt{fitPowerLawParams} reveals that it restores attenuation amplitude for $y \in [1.00, 1.10]$ ($-0.78\%$ to $-1.41\%$) while retaining $+54.7\%$ to $+103.7\%$ phase-speed distortion, and still diverges for $y_{\rm desired}=0.99$. Only $y=2$ (or $y=1$ with \texttt{no\_dispersion} in CPU MATLAB when phase dispersion is expendable) avoids both pitfalls.
+We audit power-law bone-like acoustic attenuation in k-Wave (MATLAB R2026a and CUDA v1.3) by separating algebraic reference-frequency parameter transfer from the intrinsic fractional-Laplacian solver dispersion physics near $y=1$. Under a standard interior-source 1-D benchmark (\texttt{source\_idx = 35}, \texttt{PML = 20}, 180~$\mu$s record, recording both $p_{\max}$ and $p_{\min}$), matching a linear literature coefficient at $f_0 = 0.5$~MHz reduces the $y=2$ calibration error from $-50.24\%$ to $-1.14\%$ ($R^2 = 0.999997$, $c_p = 3103.0$~m/s). Near $y=1$, default dispersion strictly obeys the Treeby--Cox analytical denominator $1 - (y+1)\alpha_0 c_0 \tan(\pi y/2)\omega^{y-1}$: at $y=1.01$, attenuation suffers a frequency-independent $-56.71\%$ to $-58.38\%$ deficit ($-57.58\%$ analytical at $0.5$~MHz) alongside a $+54.8\%$ unphysical phase-speed increase relative to $c_0$ ($c_p = 4797.9$ vs.\ $3100$~m/s), matching a $+57\%$ peak-pressure excess in a 3-D control; at $y=0.98$, attenuation jumps by $+190.45\%$ ($+201.51\%$ $k_0$-perturbation; $+191.77\%$ self-consistent complex dispersion) while $c_p$ drops to $1818.7$~m/s. At $y=0.99$, negative effective stiffness $M(k_0) = -0.3505 < 0$ renders the wave equation Hadamard-elliptic, causing unconditional blow-up in both 1-D ($-9.44\times 10^{301}$~Pa across all frequencies and timesteps) and 3-D ($\sim 10^{30}$~Pa). Auditing k-Wave's built-in \texttt{fitPowerLawParams} reveals that it restores attenuation amplitude for $y \in [1.00, 1.10]$ ($-0.78\%$ to $-1.41\%$) while retaining $+54.7\%$ to $+103.7\%$ phase-speed distortion, and still diverges at the default \texttt{makeTime(c0)} timestep for $y_{\rm desired}=0.99$ due to dispersive CFL violation ($c_p \approx 8946$~m/s). Only reference-frequency-matched $y=2$ (or $y=1$ with \texttt{no\_dispersion} in CPU MATLAB when phase dispersion is expendable) avoids both pitfalls.
 \end{abstract}
 
 \section*{TL;DR and v1.1.0 Scientific Erratum}
@@ -32,7 +32,7 @@ We audit power-law bone-like acoustic attenuation in k-Wave (MATLAB R2026a and C
 \toprule
 Route & Setting & Error at $f_0$ & Phase speed $c_p$ & Assessment \\
 \midrule
-Route A & $y=2$, default dispersion, $f_0$-matched & $-1.14\%$ & $3103.0$~m/s (exact) & \textbf{Recommended default} (CPU \& CUDA) \\
+Route A & $y=2$, default dispersion, $f_0$-matched & $-1.14\%$ & $3103.0$~m/s (exact) & \textbf{Recommended} ($f_0$-matched; quadratic off $f_0$; CPU \& CUDA) \\
 Route B & $y=1$, \texttt{no\_dispersion} & $-0.49\%$ & $3102.8$~m/s (no KK) & MATLAB CPU linear-band only; rejected by CUDA v1.3 \\
 Route C & $y\in[0.80, 1.35]\setminus\{1\}$, default & $-57\%$ to $+190\%$ or blow-up & $1351$--$4798$~m/s & \textbf{Unsafe trap zone}; avoid \\
 Route D & \texttt{fitPowerLawParams} near $y=1$ & $-0.78\%$ to $-1.41\%$ ($y\ge 1$) & $3303$--$6316$~m/s & \textbf{Unsafe for focusing} ($+55\%$ to $+104\%$ $c_p$ shift) \\
@@ -46,9 +46,9 @@ Matching $\alpha_{\rm kwave}(f)=\alpha_{\rm coeff}(y)f^y$ to $\alpha_{\rm lit}(f
 \alpha_{\rm coeff}(y)=\alpha_{\rm lit,coeff}f_0^{1-y},\qquad
 \frac{\alpha_{\rm kwave}(f)}{\alpha_{\rm lit}(f)}=\left(\frac{f}{f_0}\right)^{y-1}.
 \]
-In k-Wave's first-order absorbing equation of state (\texttt{kspaceFirstOrder1D.m}),
+This rescaling performs reference-frequency matching at $f_0$ rather than broadband equivalence (for $y=2$, attenuation scales quadratically as $f/f_0$ relative to the linear target away from $f_0$). In k-Wave's first-order absorbing equation of state (\texttt{kspaceFirstOrder1D.m}, where \texttt{+ absorb\_tau} multiplies $\rho_0\partial_x u_x = -\partial_t\rho_x$, matching Treeby \& Cox 2010 Eq.~20),
 \[
-p = c_0^2 \left[\rho_x + \tau (-\nabla^2)^{\frac{y}{2}-1}\frac{\partial \rho_x}{\partial t} - \eta (-\nabla^2)^{\frac{y-1}{2}}\rho_x\right],
+p = c_0^2 \left[\rho_x - \tau (-\nabla^2)^{\frac{y}{2}-1}\frac{\partial \rho_x}{\partial t} - \eta (-\nabla^2)^{\frac{y-1}{2}}\rho_x\right],
 \qquad
 \tau = -2\alpha_0 c_0^{y-1},\quad
 \eta = 2\alpha_0 c_0^y \tan\!\left(\frac{\pi y}{2}\right),
@@ -88,7 +88,7 @@ $y$ & $\alpha_{\rm coeff}$ & Error (\%) & $R^2$ & Measured $c_p$ (m/s) & Status 
 \begin{figure}[H]\centering\includegraphics[width=.76\linewidth]{figures/fig5_y1_sensitivity.png}\caption{Fine scan across $y \in [0.75, 1.35]$ at $0.5$~MHz. Measured values track the Treeby--Cox analytical PDE prediction across both sides of the $y=1$ pole. At $y=0.984$ (open circle, $R^2=0.70$), $+514\%$ theoretical attenuation reaches the dynamic-range floor. At $y=0.99$ (shaded band), $M(k_0)=-0.3505 < 0$ induces Hadamard blow-up ($|p|=9.44\times 10^{301}$~Pa).}\end{figure}
 
 \subsection*{Multi-frequency and timestep controls}
-At $y=1.01$ ($M(k_0)=+2.35$), attenuation stays $-56.71\%$ to $-58.38\%$ across $0.2$--$1.0$~MHz (analytical: $-57.45\%$ to $-57.74\%$), with $c_p = 4689$--$4798$~m/s. At $y=0.98$ ($M(k_0)=+0.325$), attenuation reaches $+190.45\%$ ($R^2=0.999997$, analytical $+201.51\%$) with $c_p=1818.7$~m/s (analytical $1767.0$~m/s); timestep refinement (\texttt{dt}, \texttt{dt/2}, \texttt{dt/4}) keeps peak error at $+190.45\%, +190.18\%, +190.15\%$ and agrees with spectral FFT estimates ($+171.3\%$ to $+172.6\%$). At $y=0.99$ ($M(k_0)=-0.3505 < 0$), all seven frequencies ($5.9\times 10^{301}$ to $9.4\times 10^{301}$~Pa) and all timesteps (\texttt{dt}, \texttt{dt/2}, \texttt{dt/4}: $9.44\times 10^{301}, 5.99\times 10^{301}, 6.15\times 10^{301}$~Pa) diverge unconditionally.
+At $y=1.01$ ($M(k_0)=+2.35$), attenuation stays $-56.71\%$ to $-58.38\%$ across $0.2$--$1.0$~MHz (analytical: $-57.45\%$ to $-57.74\%$), with $c_p = 4689$--$4798$~m/s. At $y=0.98$ ($M(k_0)=+0.325$), attenuation reaches $+190.45\%$ ($R^2=0.999997$) with $c_p=1818.7$~m/s; solving the full self-consistent complex dispersion relation yields $+191.77\%$ ($2.7243$~dB/cm, $c_p=1787.3$~m/s), closing the slight gap left by the first-order $k_0=\omega/c_0$ perturbation denominator ($+201.51\%$, $1767.0$~m/s). Moreover, timestep refinement (\texttt{dt}, \texttt{dt/2}, \texttt{dt/4}) keeps peak error at $+190.45\%, +190.18\%, +190.15\%$ and agrees with spectral FFT estimates ($+171.3\%$ to $+172.6\%$). At $y=0.99$ ($M(k_0)=-0.3505 < 0$), all seven frequencies ($5.9\times 10^{301}$ to $9.4\times 10^{301}$~Pa) and all timesteps (\texttt{dt}, \texttt{dt/2}, \texttt{dt/4}: $9.44\times 10^{301}, 5.99\times 10^{301}, 6.15\times 10^{301}$~Pa) diverge unconditionally.
 
 \begin{figure}[H]\centering\includegraphics[width=.74\linewidth]{figures/fixed_500khz_error_vs_y.png}\caption{Fixed $500$~kHz scan versus $y$ compared against analytical PDE theory (no cross-singularity joining).}\end{figure}
 \begin{figure}[H]\centering\includegraphics[width=.78\linewidth]{figures/other_frequencies_error_vs_y.png}\caption{Fixed-frequency scans across $0.2$--$1.0$~MHz with diverged $y=0.99$ excluded.}\end{figure}
@@ -109,7 +109,7 @@ Spatial decay remains strictly exponential ($R^2 \ge 0.999988$); sub-linear scal
 \resizebox{\linewidth}{!}{\begin{tabular}{rrrrrr}\toprule
 Desired $y$ & Fitted $(\alpha_0, y_{\rm fit})$ & Status & Attenuation err ($f_0$) & Measured $c_p$ (m/s) & $c_p$ shift \\
 \midrule
-0.99 & (15.7517, 1.0154) & diverged & --- & --- & blow-up \\
+0.99 & (15.7517, 1.0154) & diverged (default \texttt{dt}) & --- & --- & CFL blow-up ($c_p\approx 8946$~m/s) \\
 1.00 & (8.0416, 1.0178) & stable & $-$1.41\% & 6315.6 & +103.7\% \\
 1.01 & (4.4853, 1.0237) & stable & $-$0.78\% & 4796.5 & +54.7\% \\
 1.05 & (2.4935, 1.0640) & stable & $-$1.23\% & 3499.7 & +12.9\% \\
@@ -117,6 +117,7 @@ Desired $y$ & Fitted $(\alpha_0, y_{\rm fit})$ & Status & Attenuation err ($f_0$
 1.50 & (2.7385, 1.5149) & stable & $-$1.66\% & 3134.6 & +1.1\% \\
 2.00 & (3.7349, 2.0000) & stable & $-$1.14\% & 3103.0 & +0.1\% \\
 \bottomrule\end{tabular}}\end{table}
+Unlike raw $y=0.99$ ($M(k_0)=-0.3505<0$, unconditional Hadamard blow-up across all timesteps), \texttt{fitPowerLawParams} at $y_{\rm desired}=0.99$ maps across the pole to $(15.7517, 1.0154)$ where $M(k_0)=+8.33>0$ is PDE-well-posed, but its extreme phase speed ($c_p\approx 8946$~m/s $\approx 2.89 c_0$) drives the effective Courant number under \texttt{makeTime(c0)} (\texttt{CFL = 0.3}) to $\mathrm{CFL}_{\rm eff}\approx 0.87$; halving \texttt{dt} stabilizes amplitude ($\approx -2.4\%$ error) while retaining an unusable $+184\%$ phase-speed shift ($c_p\approx 8796$~m/s).
 
 \begin{table}[H]\centering\caption{Cortical-bone worked example ($c=2800$~m/s, $\rho=1900$~kg/m$^3$, $f_0=0.5$~MHz).}
 \resizebox{\linewidth}{!}{\begin{tabular}{lrrrrr}\toprule
@@ -135,10 +136,10 @@ Default dispersive + \texttt{fitPowerLawParams} & 2.276734 & 1.1130 & 0.9208 & $
 In the 3-D backend control (\texttt{results/cuda\_y1\_backend\_control\_20260914.json}), \texttt{kspaceFirstOrder-CUDA v1.3} rejected $y=1$ and bitwise ignored \texttt{no\_dispersion}, leaving $+56.7\%$ peak-pressure excess at $y=1.01$ and $1.09\times 10^{30}$~Pa blow-up at $y=0.99$.
 
 \section{Conclusion and Reproduction}
-Use $y=2$ with $\alpha_{\rm coeff}=\alpha_{\rm lit}f_0^{1-y}$ ($f_0$ in MHz) as the default portable configuration; use $y=1$ with \texttt{no\_dispersion} only on CPU MATLAB paths where phase dispersion is non-critical. All 1-D benchmarks reproduce via \texttt{src/matlab/run\_all\_benchmarks.m} (or \texttt{python src/run\_experiments.py}); figures and analytical self-tests run without MATLAB via \texttt{python src/simulate\_1d.py}, \texttt{python src/run\_experiments.py --plot-only}, and \texttt{python src/plot\_near\_y1\_frequency\_scan.py}.
+Use $y=2$ with $\alpha_{\rm coeff}=\alpha_{\rm lit}f_0^{1-y}$ ($f_0$ in MHz) as the default reference-frequency-matched portable configuration (noting quadratic scaling away from $f_0$); use $y=1$ with \texttt{no\_dispersion} only on CPU MATLAB paths where phase dispersion is non-critical. All 1-D benchmarks reproduce via \texttt{src/matlab/run\_all\_benchmarks.m} (or \texttt{python src/run\_experiments.py}); figures and analytical self-tests run without MATLAB via \texttt{python src/simulate\_1d.py}, \texttt{python src/run\_experiments.py --plot-only}, and \texttt{python src/plot\_near\_y1\_frequency\_scan.py}.
 
 \section*{Citation and References}
-Archived on Zenodo: concept DOI \texttt{10.5281/zenodo.23804833} (v1.0.0: \texttt{10.5281/zenodo.23804834}).\\
+Archived on Zenodo: concept DOI \texttt{10.5281/zenodo.23804833} (v1.1.0: \texttt{10.5281/zenodo.24521031}; v1.0.0: \texttt{10.5281/zenodo.23804834}).\\
 Aubry et al., \textit{JASA} 152(2), 1003--1019 (2022), doi:10.1121/10.0013426.\\
 Treeby and Cox, \textit{JASA} 127(5), 2741--2748 (2010), doi:10.1121/1.3377056.\\
 Treeby and Cox, \textit{JASA} 136(4), 1490--1500 (2014), doi:10.1121/1.4894790.\\

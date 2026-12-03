@@ -15,7 +15,7 @@ Diagnose why k-Wave's default dispersive mode produces large attenuation errors 
 ## Completed Control Checks
 
 1. **Timestep refinement (`dt`, `dt/2`, `dt/4`) at `y = 0.98` and `y = 0.99`** (`src/matlab/run_controls.m` -> `results/controls_y098.json`):
-   - `y = 0.98` remains stable (`+190.45%`, `+190.18%`, `+190.15%`, `R² = 1.0000`) and matches spectral FFT estimates (`+171–173%`).
+   - `y = 0.98` remains stable (`+190.45%`, `+190.18%`, `+190.15%`, `R² = 1.0000`), matching exact self-consistent complex dispersion (`+191.77%`, `2.7243 dB/cm`) and spectral FFT estimates (`+171–173%`).
    - `y = 0.99` unconditionally diverges across all timesteps (`max|p| ~ 10^301 Pa`, negative-going elliptic blow-up because effective stiffness $M(k_0) = -0.3505 < 0$).
 2. **Grid refinement (`dx = 0.5, 0.25, 0.125 mm`) at `y = 1.05`** (`results/grid_resolution_check.json`):
    - Errors remain `-22.44%`, `-22.36%`, `-22.27%`, matching the Treeby & Cox (2014) analytical prediction (`-21.65%`).
@@ -24,6 +24,6 @@ Diagnose why k-Wave's default dispersive mode produces large attenuation errors 
 4. **Full-band `y = 1.0` with `no_dispersion`** (`results/y1_no_dispersion_fullband.json`):
    - Error stays within `-0.16%` to `-1.59%` across `0.2–1.0 MHz` with unshifted `cp = 3100–3105 m/s`.
 5. **Audit of k-Wave built-in `fitPowerLawParams`** (`results/fit_power_law_params_audit.json`):
-   - Recovers target attenuation amplitude near `y = 1` (`-0.78%` to `-1.41%` for `y_desired in [1.00, 1.10]`), but introduces a `+6.5%` to `+103.7%` unphysical phase-speed increase relative to `c0` (`cp = 3303–6316 m/s`), and still diverges for `y_desired = 0.99`.
+   - Recovers target attenuation amplitude near `y = 1` (`-0.78%` to `-1.41%` for `y_desired in [1.00, 1.10]`), but introduces a `+6.5%` to `+103.7%` unphysical phase-speed increase relative to `c0` (`cp = 3303–6316 m/s`), and still diverges at the default `makeTime(c0)` timestep for `y_desired = 0.99` (where `(15.7517, 1.0154)` has `M(k0) = +8.33 > 0` and `cp ≈ 8946 m/s`, driving `CFL_eff ≈ 0.87`; halving `dt` stabilizes amplitude at `~-2.4%` error while leaving a `+184%` phase-speed distortion).
 
 Reproduce the entire 1-D suite in MATLAB via `run_all_benchmarks` (or `python src/run_experiments.py`), or redraw all figures without MATLAB via `python src/run_experiments.py --plot-only` and `python src/plot_near_y1_frequency_scan.py`.

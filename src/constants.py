@@ -79,3 +79,40 @@ def treeby_phase_speed_m_s(
     if not math.isfinite(m_k0) or m_k0 <= 0.0:
         return float("nan")
     return float(c0) * math.sqrt(m_k0)
+
+
+def treeby_self_consistent_dispersion(
+    f_MHz: float, alpha_coeff: float, y: float, c0: float, no_dispersion: bool = False
+) -> tuple[float, float]:
+    """Solve the full self-consistent complex dispersion relation of k-Wave's PDE.
+
+    Under exp(i*(w*t - k*x)) (d/dt -> +i*w, spatial decay Im(k) = -alpha < 0),
+    solves c0^2 * k^2 * [1 - eta * k^(y-1) - i * w * tau * k^(y-2)] = w^2
+    with tau = -2 * a0 * c0^(y-1) and eta = 2 * a0 * c0^y * tan(pi*y/2).
+    Returns (attenuation_dB_cm, phase_speed_m_s), or (nan, nan) if M(k0) <= 0.
+    """
+    if no_dispersion:
+        return float(alpha_coeff) * (float(f_MHz) ** float(y)), float(c0)
+    m_k0 = treeby_stiffness_multiplier(f_MHz, alpha_coeff, y, c0)
+    if not math.isfinite(m_k0) or m_k0 <= 0.0:
+        return float("nan"), float("nan")
+    a0_np = db2neper(alpha_coeff, y)
+    w = 2.0 * math.pi * float(f_MHz) * 1e6
+    c = float(c0)
+    yv = float(y)
+    tau = -2.0 * a0_np * (c ** (yv - 1.0))
+    eta = 2.0 * a0_np * (c ** yv) * math.tan(math.pi * yv / 2.0)
+    k = complex(w / (c * math.sqrt(m_k0)), -a0_np * (w ** yv))
+    for _ in range(80):
+        bracket = 1.0 - eta * (k ** (yv - 1.0)) - 1j * w * tau * (k ** (yv - 2.0))
+        k_next = (w / c) / (bracket ** 0.5)
+        if k_next.real < 0:
+            k_next = -k_next
+        if abs(k_next - k) < 1e-14 * abs(k):
+            k = k_next
+            break
+        k = k_next
+    alpha_np_m = -k.imag
+    if alpha_np_m <= 0.0:
+        return float("nan"), float("nan")
+    return float(alpha_np_m * 0.01 * Np2dB), float(w / k.real)
