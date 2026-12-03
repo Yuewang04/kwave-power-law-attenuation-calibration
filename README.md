@@ -26,9 +26,9 @@
 ## TL;DR
 
 - **Prerequisite (Reference-Frequency Parameter Transfer at $y=2$):** Copying a linear literature coefficient ($y=1$, `1.8675 dB/(cm·MHz)`) directly into k-Wave's quadratic $y=2$ model biases simulated attenuation at $0.5\text{ MHz}$ by **−50.24%**. Rescaling via $\alpha_{\mathrm{coeff}}(y)=\alpha_{\mathrm{lit}} f_0^{1-y}$ (`f0` in MHz) matches the linear target at $f_0$ and reduces the error to **−1.14%** ($R^2 = 0.999997$, $c_p = 3103.0\text{ m/s}$); away from $f_0$, the $y=2$ model still scales quadratically rather than linearly.
-- **Near-$y=1$ Attenuation & Phase-Speed Distortion:** Under k-Wave's default dispersive mode, the fractional-Laplacian equation of state delivers the exact analytical attenuation $\alpha_{\mathrm{actual}}(\omega) = \alpha_0 \omega^y / [1 - (y+1)\alpha_0 c_0 \tan(\pi y/2)\omega^{y-1}]$. At $y=1.01$, k-Wave yields a **−57.37%** frequency-independent attenuation deficit across $0.2\text{--}1.0\text{ MHz}$ (analytical: **−57.58%**) *and* shifts phase speed by **+54.8%** ($c_p = 4797.9$ vs $3100\text{ m/s}$), matching the **+57%** excess peak pressure in the 3-D control. At $y=0.98$, attenuation jumps by **+190.45%** (analytical: **+201.51%**) while phase speed drops to $1818.7\text{ m/s}$.
+- **Near-$y=1$ Attenuation & Phase-Speed Distortion:** Under k-Wave's default dispersive mode, the fractional-Laplacian equation of state delivers the analytical attenuation $\alpha_{\mathrm{actual}}(\omega) = \alpha_0 \omega^y / [1 - (y+1)\alpha_0 c_0 \tan(\pi y/2)\omega^{y-1}]$. At $y=1.01$, k-Wave yields a **−57.37%** frequency-independent attenuation deficit across $0.2\text{--}1.0\text{ MHz}$ (analytical: **−57.58%**) *and* shifts phase speed by **+54.8%** ($c_p = 4797.9$ vs $3100\text{ m/s}$), matching the **+57%** excess peak pressure in the 3-D control. At $y=0.98$, attenuation jumps by **+190.45%** ($k_0$-perturbation analytical: **+201.51%**; exact self-consistent complex dispersion: **+191.77%**) while phase speed drops to $1818.7\text{ m/s}$.
 - **Unconditional Hadamard Blow-Up at $y=0.99$:** When $1 - \eta k^{y-1} \le 0$ ($M(k_0) = -0.3505 < 0$ at $y=0.99$), the effective squared sound speed becomes negative and the wave equation turns Hadamard-elliptic. Both 1-D (**−9.44×10³⁰¹ Pa** across all frequencies $0.2\text{--}1.0\text{ MHz}$ and timesteps `dt, dt/2, dt/4`) and 3-D (**~10³⁰ Pa** in MATLAB and CUDA) explode unconditionally.
-- **Workaround Audit (`fitPowerLawParams` vs `no_dispersion`):** k-Wave's built-in `fitPowerLawParams` restores attenuation amplitude near $y=1$ (−0.78% to −1.41% for $y_{\mathrm{desired}} \in [1.00, 1.10]$) **but preserves a +54.7% to +103.7% unphysical phase-speed increase relative to $c_0$** ($c_p = 4797\text{--}6316\text{ m/s}$) and still diverges for $y_{\mathrm{desired}} = 0.99$. Exact $y=1$ with `no_dispersion` tracks the linear law over the full $0.2\text{--}1.0\text{ MHz}$ band (−0.16% to −1.59%, $c_p \approx 3103\text{ m/s}$) in MATLAB, but is rejected/ignored by the tested CUDA v1.3 binary.
+- **Workaround Audit (`fitPowerLawParams` vs `no_dispersion`):** k-Wave's built-in `fitPowerLawParams` restores attenuation amplitude near $y=1$ (−0.78% to −1.41% for $y_{\mathrm{desired}} \in [1.00, 1.10]$) **but preserves a +54.7% to +103.7% unphysical phase-speed increase relative to $c_0$** ($c_p = 4797\text{--}6316\text{ m/s}$) and still diverges at the default `makeTime(c0)` timestep for $y_{\mathrm{desired}} = 0.99$ (dispersive CFL violation from $c_p \approx 8946\text{ m/s}$). Exact $y=1$ with `no_dispersion` tracks the linear law over the full $0.2\text{--}1.0\text{ MHz}$ band (−0.16% to −1.59%, $c_p \approx 3103\text{ m/s}$) in MATLAB, but is rejected/ignored by the tested CUDA v1.3 binary.
 
 ## v1.1.0 Scientific Revision & Erratum Note
 
@@ -45,7 +45,7 @@ Relative to v1.0.0, **v1.1.0** resolves every experimental and engineering limit
 | **Route A (Recommended)** | `y = 2`, default dispersion + `f0^(1-y)` | **−1.14%** | Quadratic $(f/f_0)^1$ (matched at $f_0$ only) | Exact (`3103 m/s`, $\tan(\pi)=0$) | Safe | **Default choice** for narrowband $f_0$-matched & GPU runs |
 | **Route B** | `y = 1`, `alpha_mode = 'no_dispersion'` | **−0.49%** | **−0.16% to −1.59%** | Constant (`3103 m/s`, no KK) | **Rejected by CUDA v1.3** | MATLAB CPU narrowband/linear-band only |
 | **Route C (Avoid)** | $y \in [0.80, 1.35] \setminus \{1\}$, default dispersion | **−57% to +190%**, or blow-up | Distorted | **1351–4798 m/s** | Blow-up at $y=0.99$; ignores `no_dispersion` | **Trap zone** — do not use |
-| **Route D (`fitPowerLawParams`)** | Built-in optimizer near $y=1$ | **−0.78% to −1.41%** ($y \ge 1$) | Matched to target power | **+55% to +104% distortion**; diverges for $y=0.99$ | Same GPU trap | **Unsafe for phase-sensitive focusing** |
+| **Route D (`fitPowerLawParams`)** | Built-in optimizer near $y=1$ | **−0.78% to −1.41%** ($y \ge 1$) | Matched to target power | **+55% to +104% distortion**; default-`dt` CFL blow-up at $y=0.99$ | Same GPU trap | **Unsafe for phase-sensitive focusing** |
 
 ### Before/after code: matching the coefficient
 
@@ -77,13 +77,13 @@ $$
 In k-Wave's absorbing state equation (`kspaceFirstOrder1D.m` / `kspaceFirstOrder_createAbsorptionVariables.m`), pressure is updated via two fractional-Laplacian operators:
 
 $$
-p = c_0^2 \left[\rho_x + \tau (-\nabla^2)^{\frac{y}{2}-1}\frac{\partial \rho_x}{\partial t} - \eta (-\nabla^2)^{\frac{y-1}{2}}\rho_x\right],
+p = c_0^2 \left[\rho_x - \tau (-\nabla^2)^{\frac{y}{2}-1}\frac{\partial \rho_x}{\partial t} - \eta (-\nabla^2)^{\frac{y-1}{2}}\rho_x\right],
 \qquad
 \tau = -2\alpha_0 c_0^{y-1},\quad
 \eta = 2\alpha_0 c_0^y \tan\!\left(\frac{\pi y}{2}\right),
 $$
 
-where $\alpha_0 = \mathrm{db2neper}(\alpha_{\mathrm{coeff}}, y)$. Because $\tan(\pi y/2)$ has poles at odd integers ($y = 1, 3, \dots$), two exact analytical regimes govern the solver (Treeby & Cox 2010, 2014; `fitPowerLawParams.m`):
+where $\alpha_0 = \mathrm{db2neper}(\alpha_{\mathrm{coeff}}, y)$ (in `kspaceFirstOrder1D.m`, `+ absorb_tau` multiplies $\rho_0 \partial_x u_x = -\partial_t \rho_x$, so $-\tau > 0$ yields positive damping as in Treeby & Cox 2010, Eq. 20). Because $\tan(\pi y/2)$ has poles at odd integers ($y = 1, 3, \dots$), two exact analytical regimes govern the solver (Treeby & Cox 2010, 2014; `fitPowerLawParams.m`):
 
 1. **Effective stiffness & Hadamard stability boundary:** In Fourier space, the dispersive stiffness multiplier is $M(k) = 1 - \eta k^{y-1}$. Whenever $M(k) \le 0$ (which occurs for $y < 1$ close enough to 1 that $\eta > 0$ exceeds $k^{1-y}$), $c_{\mathrm{eff}}^2 = c_0^2 M(k) \le 0$, turning the hyperbolic wave equation into an **elliptic Hadamard ill-posed PDE** with exponentially growing modes $\lambda_+ > 0$ regardless of timestep `dt`.
 2. **Actual PDE attenuation & phase speed ($M(k) > 0$):**
@@ -141,7 +141,7 @@ Scanning $f \in [0.2, 1.0]\text{ MHz}$ confirms the analytical predictions acros
 
 - **$y = 1.01$ (`M(k0) = +2.35 > 0`):** Attenuation deficit stays flat at **−56.71% to −58.38%** across $0.2\text{--}1.0\text{ MHz}$ ($R^2 = 0.974\text{--}0.99993$; analytical: **−57.45% to −57.74%**), with an unphysical phase-speed increase to **$c_p = 4689\text{--}4798\text{ m/s}$** relative to $c_0 = 3100\text{ m/s}$ (analytical: $4752.7\text{ m/s}$ at $0.5\text{ MHz}$).
 - **$y = 1.02$ (`M(k0) = +1.68 > 0`):** Attenuation deficit is **−40.71% to −43.88%** ($R^2 \ge 0.99996$; analytical: **−40.05% to −41.19%**), with $c_p = 3934\text{--}4032\text{ m/s}$.
-- **$y = 0.98$ (`M(k0) = +0.325 > 0`):** Attenuation rises to **+190.45%** at $0.5\text{ MHz}$ ($R^2 = 0.999997$; analytical: **+201.51%**) and phase speed slows to **$c_p = 1818.7\text{ m/s}$** (analytical: $1767.0\text{ m/s}$). Timestep refinement (`dt, dt/2, dt/4`) leaves peak error unchanged (`+190.45%, +190.18%, +190.15%`, $R^2 = 1.0000$) and agrees with gated FFT spectral fits (`+171.3%` to `+172.6%`).
+- **$y = 0.98$ (`M(k0) = +0.325 > 0`):** Attenuation rises to **+190.45%** at $0.5\text{ MHz}$ ($R^2 = 0.999997$) and phase speed slows to **$c_p = 1818.7\text{ m/s}$**. Solving the full self-consistent complex dispersion relation $c_0^2 k^2 [1 - \eta k^{y-1} - i\omega \tau k^{y-2}] = \omega^2$ (under $e^{i(\omega t - kx)}$) yields **+191.77%** ($2.7243\text{ dB/cm}$, $c_p = 1787.3\text{ m/s}$), accounting for the slight overprediction of the first-order $k_0 = \omega/c_0$ denominator (**+201.51%**, $1767.0\text{ m/s}$). Timestep refinement (`dt, dt/2, dt/4`) leaves peak error unchanged (`+190.45%, +190.18%, +190.15%`, $R^2 = 1.0000$) and agrees with gated FFT spectral fits (`+171.3%` to `+172.6%`).
 - **$y = 0.99$ (`M(k0) = −0.3505 < 0`):** Unconditional Hadamard blow-up across all 7 frequencies ($|p|_{\max} = 5.9\times 10^{301}\text{ to }9.4\times 10^{301}\text{ Pa}$) and all timesteps `dt, dt/2, dt/4` (`9.44e301, 5.99e301, 6.15e301 Pa`), with `p_min_neg = -8.96e301 Pa` and `p_max_pos = +1.03e-4 Pa` at sensor 1.
 
 <img src="figures/fixed_500khz_error_vs_y.png" width="560" alt="Fixed 500 kHz error versus y compared against analytical PDE theory without cross-singularity lines">
@@ -171,7 +171,7 @@ k-Wave provides `fitPowerLawParams(a0, y, c0, f_min, f_max)` to invert the dispe
 
 | Desired $y$ | Fitted $(\alpha_0, y_{\mathrm{fit}})$ | Field status | Attenuation error at $f_0$ | Measured $c_p$ (m/s) | Phase-speed distortion |
 |---:|---|---|---:|---:|---:|
-| 0.99 | `(15.7517, 1.0154)` | **diverged** | — | — | **Unusable (blow-up)** |
+| 0.99 | `(15.7517, 1.0154)` | **diverged (default `dt`)** | — | — | **Unusable (CFL blow-up; $c_p \approx 8946\text{ m/s}$)** |
 | 1.00 | `(8.0416, 1.0178)` | stable | −1.41% | **6315.6** | **+103.7%** |
 | 1.01 | `(4.4853, 1.0237)` | stable | −0.78% | **4796.5** | **+54.7%** |
 | 1.05 | `(2.4935, 1.0640)` | stable | −1.23% | **3499.7** | **+12.9%** |
@@ -179,7 +179,7 @@ k-Wave provides `fitPowerLawParams(a0, y, c0, f_min, f_max)` to invert the dispe
 | 1.50 | `(2.7385, 1.5149)` | stable | −1.66% | 3134.6 | +1.1% |
 | 2.00 | `(3.7349, 2.0000)` | stable | −1.14% | 3103.0 | +0.1% |
 
-**Key finding:** `fitPowerLawParams` rescues **amplitude** for $y \ge 1$, **but leaves a +55% to +104% unphysical phase-speed increase relative to $c_0$** near $y=1$ (and fails to stabilize $y_{\mathrm{desired}} = 0.99$). For transcranial focusing, a factor-of-2 skull sound-speed error completely misplaces the focal spot.
+**Key finding:** `fitPowerLawParams` rescues **amplitude** for $y \ge 1$, **but leaves a +55% to +104% unphysical phase-speed increase relative to $c_0$** near $y=1$. Note why $y_{\mathrm{desired}} = 0.99$ diverges here: unlike raw $y = 0.99$ ($M(k_0) = -0.3505 < 0$, unconditional Hadamard blow-up at all timesteps), `fitPowerLawParams` maps across the pole to `(15.7517, 1.0154)` where $M(k_0) = +8.33 > 0$ is PDE-well-posed, but its extreme phase speed ($c_p \approx 8946\text{ m/s} \approx 2.89 c_0$) drives the effective Courant number under `makeTime(c0)` (`CFL = 0.3`) to $\mathrm{CFL}_{\mathrm{eff}} \approx 0.87$, triggering explicit timestep instability (halving `dt` stabilizes amplitude at $\approx -2.4\%$ error while still leaving an unusable **+184%** phase-speed shift, $c_p \approx 8796\text{ m/s}$). For transcranial focusing, such skull sound-speed errors completely misplace the focal spot.
 
 ### 2. Worked cortical-bone example (`c = 2800 m/s`, `rho = 1900 kg/m³`) & full-band `no_dispersion`
 
@@ -273,12 +273,12 @@ Machine-readable metadata is provided in [`CITATION.cff`](CITATION.cff) and [`.z
   year         = 2026,
   publisher    = {Zenodo},
   version      = {v1.1.0},
-  doi          = {10.5281/zenodo.23804833},
-  url          = {https://doi.org/10.5281/zenodo.23804833}
+  doi          = {10.5281/zenodo.24521031},
+  url          = {https://doi.org/10.5281/zenodo.24521031}
 }
 ```
 
-The concept DOI [10.5281/zenodo.23804833](https://doi.org/10.5281/zenodo.23804833) always resolves to the latest version (v1.0.0 archive: [doi:10.5281/zenodo.23804834](https://doi.org/10.5281/zenodo.23804834)).
+The concept DOI [10.5281/zenodo.23804833](https://doi.org/10.5281/zenodo.23804833) always resolves to the latest version (v1.1.0 archive: [doi:10.5281/zenodo.24521031](https://doi.org/10.5281/zenodo.24521031); v1.0.0 archive: [doi:10.5281/zenodo.23804834](https://doi.org/10.5281/zenodo.23804834)).
 
 ## References
 

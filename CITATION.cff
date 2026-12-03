@@ -12,11 +12,11 @@ abstract: >-
   denominator 1 - (y+1)*a0*c0*tan(pi*y/2)*w^(y-1): y=1.01 yields a -57.37%
   attenuation deficit (-57.58% analytical) and +54.8% unphysical phase-speed
   increase relative to c0 (cp=4798 vs 3100 m/s), while y=0.98 yields +190.45% attenuation (+201.51%
-  analytical, cp=1819 m/s). At y=0.99, effective stiffness M(k0)=-0.3505 < 0
+  k0-perturbation, +191.77% self-consistent dispersion, cp=1819 m/s). At y=0.99, effective stiffness M(k0)=-0.3505 < 0
   renders the wave equation Hadamard-elliptic, causing unconditional blow-up
   in both 1-D (-9.4e301 Pa) and 3-D (~1e30 Pa) across all timesteps. k-Wave's
   fitPowerLawParams restores amplitude near y=1 (-0.8% to -1.4%) but retains
-  +55% to +104% phase-speed distortion; only y=2 (or y=1 with no_dispersion
+  +55% to +104% phase-speed distortion (and triggers default-dt CFL blow-up at y=0.99); only y=2 (or y=1 with no_dispersion
   when phase dispersion is unneeded and backend support is verified) avoids
   both pitfalls.
 authors:
