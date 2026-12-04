@@ -11,12 +11,13 @@
 ## 目录
 
 - [TL;DR](#tldr)
-- [v1.1.0 科学修订与勘误说明](#v110-科学修订与勘误说明)
+- [v1.1.0 与 v1.2.0 科学修订说明](#v110-与-v120-科学修订说明)
 - [快速指南：我应该使用哪个 y？](#快速指南我应该使用哪个-y)
 - [解析理论：参数匹配与分数阶拉普拉斯色散](#解析理论参数匹配与分数阶拉普拉斯色散)
 - [Part 1：参考频率校准与指数扫描](#part-1参考频率校准与指数扫描)
 - [Part 2：y≈1 附近的色散畸变、非线性缩放与 Hadamard 爆炸](#part-2y1-附近的色散畸变非线性缩放与-hadamard-爆炸)
 - [Part 3：k-Wave 现有补救方案审计（`fitPowerLawParams`、`no_dispersion`、CUDA）](#part-3k-wave-现有补救方案审计fitpowerlawparamsno_dispersioncuda)
+- [第四部分：二维异质经颅聚焦、宽带因果律、CT 多组织体素稳定性与跨后端生态](#第四部分二维异质经颅聚焦宽带因果律ct-多组织体素稳定性与跨后端生态)
 - [结论](#结论)
 - [复现](#复现)
 - [局限性](#局限性)
@@ -30,7 +31,11 @@
 - **$y=0.99$ 处的无条件 Hadamard 爆炸：** 当状态方程有效刚度因子 $M(k_0) = 1 - \eta k_0^{y-1} \le 0$ 时（$y=0.99$ 处 $M(k_0) = -0.3505 < 0$），有效声速平方为负，双曲型波动方程退化为 **Hadamard 不适定椭圆型方程**。1-D（全频段及所有步长 `dt, dt/2, dt/4` 均暴发至 **−9.44×10³⁰¹ Pa**）与 3-D（MATLAB 与 CUDA 均暴发至 **~10³⁰ Pa**）表现出完全相同的无条件发散。
 - **官方方案审计（`fitPowerLawParams` vs `no_dispersion`）：** k-Wave 内置的 `fitPowerLawParams` 在 $y_{\mathrm{desired}} \in [1.00, 1.10]$ 可恢复衰减幅值（−0.78% 至 −1.41%），**但会保留相对参考声速 $c_0$ 高达 +54.7% 至 +103.7% 的非物理相速度升高**（$c_p = 4797\text{--}6316\text{ m/s}$），且 $y_{\mathrm{desired}} = 0.99$ 在默认 `makeTime(c0)` 步长下仍因极端相速（$c_p \approx 8946\text{ m/s}$）违背色散 CFL 条件而发散。精确 $y=1$ 配合 `no_dispersion` 在 MATLAB CPU 上全频段（0.2–1.0 MHz）精度稳定在 −0.16% 至 −1.59%（$c_p \approx 3103\text{ m/s}$），但被实测 CUDA v1.3 二进制直接拒绝或静默忽略。
 
-## v1.1.0 科学修订与勘误说明
+<img src="figures/fig0_graphical_abstract.png" width="720" alt="全局机理摘要与跨后端多物理场选型矩阵">
+
+*全局视觉摘要（`fig0`）：分数阶拉普拉斯 $y=1$ 奇点相区与 $y=2$ 无频散锚点机理（a），以及跨物理场景与跨计算后端选型矩阵（b）。*
+
+## v1.1.0 与 v1.2.0 科学修订说明
 
 相比 v1.0.0，**v1.1.0** 彻底修复并重跑了所有实验与工程缺陷：
 1. **标准物理内部声源 + 180 µs 完整波包记录：** 全量 1-D 实验已将声源移至物理介质内部（`source_idx = 35`，完全离开 20 格 PML 吸收层），记录时长由 90 µs 延长至 **180 µs**，彻底消除了低频和色散慢波（如 $y=0.98$ 下 $c_p \approx 1767\text{ m/s}$）导致的波包截断（$y=0.98$ 实测误差由旧版 `+143.11%, R²=0.96` 修正为 `+190.45%, R²=0.999997`，与解析理论 `+201.51%` 高度吻合）。
@@ -83,7 +88,7 @@ p = c_0^2 \left[\rho_x - \tau (-\nabla^2)^{\frac{y}{2}-1}\frac{\partial \rho_x}{
 \eta = 2\alpha_0 c_0^y \tan\!\left(\frac{\pi y}{2}\right),
 $$
 
-其中 $\alpha_0 = \mathrm{db2neper}(\alpha_{\mathrm{coeff}}, y)$（`kspaceFirstOrder1D.m` 中 `+ absorb_tau` 乘在 $\rho_0 \partial_x u_x = -\partial_t \rho_x$ 上，故对 $\partial_t \rho_x$ 为 $-\tau > 0$ 的正耗散项，与 Treeby & Cox 2010 式 20 一致）。由于 $\tan(\pi y/2)$ 在所有奇数整数（$y = 1, 3, \dots$）处存在奇点，求解器受到两个精确解析机制支配（Treeby & Cox 2010, 2014；`fitPowerLawParams.m`）：
+其中 $\alpha_0 = \mathrm{db2neper}(\alpha_{\mathrm{coeff}}, y)$（`kspaceFirstOrder1D.m` 中 `+ absorb_tau` 乘在 $\rho_0 \partial_x u_x = -\partial_t \rho_x$ 上，故对 $\partial_t \rho_x$ 为 $-\tau > 0$ 的正耗散项，与 Treeby & Cox 2010 式 20 一致）。由于 $\tan(\pi y/2)$ 在所有奇数整数（$y = 1, 3, \dots$）处存在奇点，求解器受到两个精确解析机制支配（Treeby & Cox 2010, 2014；`fitPowerLawParams.m`):
 
 1. **有效刚度与 Hadamard 失稳边界：** 在傅里叶空间中，色散刚度乘子为 $M(k) = 1 - \eta k^{y-1}$。当 $y < 1$ 且接近 1 时，$\eta > 0$ 会超过 $k^{1-y}$ 导致 $M(k) \le 0$，即有效声速平方 $c_{\mathrm{eff}}^2 = c_0^2 M(k) \le 0$。此时双曲型波动方程退化为 **Hadamard 不适定椭圆型方程**，任意时间步长 `dt` 下都会无条件指数爆炸。
 2. **实际 PDE 衰减率与相速度（$M(k) > 0$）：**
@@ -133,7 +138,9 @@ $$
 
 <img src="figures/fig5_y1_sensitivity.png" width="580" alt="0.5 MHz 精细扫描与 Treeby 解析 PDE 理论对比及 Hadamard 爆炸区">
 
-*图 5. $y \in [0.75, 1.35]$ 精细扫描（0.5 MHz）。实测点（红点）在 $y=1$ 极点两侧紧贴 Treeby & Cox (2014) 解析 PDE 曲线（蓝色虚线）。在 $y=0.984$（空心圈，$R^2=0.70$），+514% 的理论衰减（126 mm 处衰减约 72 dB）触及动态范围底噪；在 $y=0.99$（橙色阴影区），$M(k_0)=-0.3505 < 0$ 引发 Hadamard 爆炸（$|p| = 9.44\times 10^{301}\text{ Pa}$）。*
+<img src="figures/fig7_wavepacket_and_phase_diagram.png" width="680" alt="时域波包超前与二维色散相图">
+
+*图 5 与图 7：$y \in [0.75, 1.35]$ 衰减—相速度耦合极点、$86\text{ mm}$ 处波包提前 $9.8\ \mu\mathrm{s}$ 到达与二维 $(y,\alpha_{\mathrm{lit}})$ 爆炸相图。实测点（红点）在 $y=1$ 极点两侧紧贴 Treeby & Cox (2014) 解析 PDE 曲线（蓝色虚线）。在 $y=0.984$（空心圈，$R^2=0.70$），+514% 的理论衰减（126 mm 处衰减约 72 dB）触及动态范围底噪；在 $y=0.99$（橙色阴影区），$M(k_0)=-0.3505 < 0$ 引发 Hadamard 爆炸（$|p| = 9.44\times 10^{301}\text{ Pa}$）。*
 
 ### 1. 跨频段一致性与 Hadamard 爆炸复核
 
@@ -163,6 +170,8 @@ $$
 
 空间衰减依然严格服从指数规律（$R^2 \ge 0.999988$），缩放不成正比的根源是 $\alpha_0$ 同时出现在分数阶色散分母中。网格加密检验（`dx = 0.5, 0.25, 0.125 mm`，`results/grid_resolution_check.json`）给出 `−22.44%, −22.36%, −22.27%`，证实该偏差为连续 PDE 本征行为而非网格离散误差。
 
+<img src="figures/fig8_scaling_and_convergence.png" width="680" alt="alpha_coeff 亚线性缩放与网格时间步收敛验证">
+
 ## Part 3：k-Wave 现有补救方案审计（`fitPowerLawParams`、`no_dispersion`、CUDA）
 
 ### 1. 官方内置 `fitPowerLawParams` 能否救活 $y \approx 1$？
@@ -180,6 +189,8 @@ $$
 | 2.00 | `(3.7349, 2.0000)` | 稳定 | −1.14% | 3103.0 | +0.1% |
 
 **核心警示：** `fitPowerLawParams` 确实能在 $y \ge 1$ 恢复衰减**幅值**，但因为保留了默认色散项，会在 $y=1$ 附近留下**相对参考声速 $c_0$ 高达 +55% 至 +104% 的非物理相速度升高**（颅骨声速翻倍直接毁掉经颅聚焦相位）。同时需区分 $y_{\mathrm{desired}} = 0.99$ 在此处的发散机理：不同于原始 $y = 0.99$（$M(k_0) = -0.3505 < 0$，任意步长无条件 Hadamard 椭圆型爆炸），`fitPowerLawParams` 将参数跨过极点映射至 `(15.7517, 1.0154)`，其连续 PDE 本身适定（$M(k_0) = +8.33 > 0$），但极端相速度（$c_p \approx 8946\text{ m/s} \approx 2.89 c_0$）使默认 `makeTime(c0)`（名义 `CFL = 0.3`）的实际色散库朗数达到 $\mathrm{CFL}_{\mathrm{eff}} \approx 0.87$ 而触发显式时间步失稳；即便加密至 `dt/2` 恢复幅值稳定（误差约 $-2.4\%$），仍残留不可接受的 **+184%** 相速度畸变（$c_p \approx 8796\text{ m/s}$）。
+
+<img src="figures/fig9_fitpowerlaw_workaround_audit.png" width="680" alt="fitPowerLawParams 幅度与声速畸变对比">
 
 ### 2. 皮质骨示例（`c = 2800 m/s`, `rho = 1900 kg/m³`）与 `no_dispersion` 全频段对照
 
@@ -202,6 +213,59 @@ $$
 - CUDA v1.3 **直接拒绝精确 $y=1$**（报错 `"Illegal value of alpha_power (may not equal to 1.0)."`）；
 - CUDA v1.3 **静默忽略 `medium.alpha_mode = 'no_dispersion'`**（序列化 HDF5 数据集与输出声场与默认模式按位完全一致），导致 $y=1.01$ 出现 **+56.7%** 峰值过量（`2.736 MPa` vs `1.746 MPa`），$y=0.99$ 在 `CFL = 0.1, 0.05, 0.025` 下均发散至 `1.09e30 Pa`。
 
+<img src="figures/fig10_cortical_bone_and_cuda.png" width="680" alt="皮质骨算例二维权衡与 3D CUDA 后端陷阱">
+
+## 第四部分：二维异质经颅聚焦、宽带因果律、CT 多组织体素稳定性与跨后端生态
+
+为彻底打通从一维均匀介质机理到真实经颅超声仿真的证据链，**v1.2.0** 进一步补充了二维异质曲率颅骨聚焦（参照 [Aubry et al., 2022](https://doi.org/10.1121/10.0013426)）、宽带短脉冲 Kramers–Kronig 因果律边界（[Treeby & Cox, 2010](https://doi.org/10.1121/1.3377056)）、CT 多组织体素局部失稳（[Singh et al., 2024](https://doi.org/10.1038/s41598-024-51623-5)）及 C++/Python 生态核验（**求解器来源说明：** 第一至三部分及 3D CUDA 数据为本地 MATLAB R2026a + RTX 4090 D 实测结果；第四部分异质聚焦、宽带脉冲与 CT 板障数据由经 MATLAB 基准验证误差 `0.00%–0.14%` 以内的纯 Python 交错网格 k 空间伪谱求解器 `src/run_v12_transcranial_and_broadband.py` 计算生成，并同步提供原生 MATLAB 复现脚本 `src/matlab/run_transcranial_and_broadband_v12.m` 供本地重跑校验）。
+
+### 1. 二维异质水—颅骨聚焦声场与一维骨板 Fabry–Pérot 透射基准
+
+即便 `fitPowerLawParams` 在无限大均匀骨中将体衰减误差修至 $1.4\%$ 以内，一旦将其放入水中 $6.5\text{ mm}$ 曲率皮质骨盖（外曲率半径 $72\text{ mm}$，$c_0 = 3100\text{ m/s}$，$0.5\text{ MHz}$ 聚焦换能器 $\mathrm{ROC} = 64\text{ mm}$，孔径 $56\text{ mm}$），非物理相速度膨胀（$c_p = 4797\text{--}6316\text{ m/s}$）会同时引爆**有效波阻抗失配（$Z_{\mathrm{eff}}=\rho_0 c_p$）**、**Fabry–Pérot 板谐振错位**与**外圈声束临界角截断**（纵波临界角从 $28.9^\circ$ 骤降至 $18.2^\circ$ 与 $13.7^\circ$）：
+
+| 参数方案（`0.5 MHz`，`6.5 mm` 皮质骨） | 一维骨板 $|T|$（相对精确解 `0.7510`） | 二维焦点深度 $z_{\mathrm{foc}}$ | 轴向焦点偏移 $\Delta z$ | 焦点峰值声压 (MPa) | 焦点峰值误差 | 靶点相位误差 |
+|---|---:|---:|---:|---:|---:|---:|
+| CPU 基准（`y = 1`, `no_dispersion`） | 0.7378 (−1.76%) | 71.62 mm | 0.00 mm | 1.000 | 0.0%（基准） | 0.0° |
+| **路线 A（`y = 2`, $f_0$ 匹配）** | **0.7520 (+0.13%)** | **71.64 mm** | **+0.02 mm** | **1.017** | **+1.7%** | **−0.9°** |
+| 默认色散 `y = 1.01` | 0.3050 (−59.39%) | 70.32 mm | −1.31 mm | 0.482 | −51.8% | +119.3° |
+| `fitPowerLawParams`（$y_{\mathrm{des}} = 1.01$） | 0.2987 (**−60.23%**) | 70.62 mm | **−1.00 mm** | 0.467 | **−53.3%** | +120.7° |
+| `fitPowerLawParams`（$y_{\mathrm{des}} = 1.00$） | 0.6764 (−9.93%) | 73.62 mm | **+2.00 mm** | 0.696 | **−30.4%** | −137.4° |
+
+<img src="figures/fig11_transcranial_focusing_aberration.png" width="720" alt="二维异质经颅聚焦声压场、轴向剖面与一维骨板透射率曲线">
+
+*图 11. 异质经颅聚焦与层状透射基准（`results/transcranial_focusing_2d.json`）。(a, b) 路线 A（$f_0$ 匹配 $y=2$，$\Delta z = +0.02\text{ mm}$）与 `fitPowerLawParams`（$y_{\mathrm{des}}=1.00$，$\Delta z = +2.00\text{ mm}$，峰值跌落 $-30.4\%$）的二维 `jet(256)` 声压幅值场 $|p(x,z)|$；(c) 颅后轴向声压剖面；(d) 一维水—骨—水透射率 $|T(d_{\mathrm{skull}})|$ 与粘弹三层精确传递矩阵对比。*
+
+### 2. 宽带短脉冲适用包络与 Kramers–Kronig 因果律审计
+
+以严格因果的 Kramers–Kronig 对数频散格林函数（$1/c(\omega) = 1/c_0 - (2\alpha_0/\pi)\ln(|\omega|/\omega_0)$）为金标准，扫描脉冲长度 $N_{\mathrm{cycles}} \in \{1.5, 2, 3, 5, 8, 12, 18\}$ 表明：
+- **穿过真实人体颅骨厚度（`8.0 mm`）：** 路线 A（$f_0$ 匹配 $y=2$）在 **$\ge 3$ 周期宽带脉冲**（$-6\text{ dB}$ 相对带宽 $\le 75.2\%$）下全波形 $L_2$ 误差不超过 **$2.48\%$**（峰值误差仅 $-1.38\%$），即便压缩至 **2 周期超短脉冲**（带宽 $111.8\%$）峰值偏差也仅为 **$-2.69\%$**。
+- **穿过长距离纯骨波导（`60.0 mm`）：** $y=2$ 的二次方高频滚降在 $\le 3$ 周期时使波形 $L_2$ 误差升至 $14.8\%\text{--}20.7\%$；而 `no_dispersion`（$y=1$）因缺失对数因果频散，在 $1.5\text{--}2$ 周期脉冲下亦产生 **$11.2\%\text{--}12.8\%$ 的相位滞后波形失真**。
+
+<img src="figures/fig12_broadband_pulse_and_causality.png" width="700" alt="2周期宽带脉冲因果波形对比与脉冲周期数安全工作包络">
+
+*图 12. 宽带短脉冲与因果律边界审计（`results/broadband_pulse_causality.json`）。(a) $x=60\text{ mm}$ 处 2 周期宽带脉冲时域波形对比；(b) `8 mm` 颅骨与 `60 mm` 骨波导下全波形 $L_2$ 误差随脉冲周期数 $N_{\mathrm{cycles}}$ 的变化包络。*
+
+### 3. CT 异质多组织全局标量 `medium.alpha_power` 偏差与板障局部爆破
+
+k-Wave 允许声速、密度与 `alpha_coeff` 输入空间矩阵，但强制 **`medium.alpha_power`（$y$）为全局单一标量**。在包含脑实质（`0.58`）、皮质骨（`1.87`）与高衰减多孔板障（`5.0–10.0 dB/(cm·MHz)`）的 CT 异质网格中：
+- **$y > 1$ 体素级非均匀欠衰减：** 全局取 $y=1.05$ 时，脑实质误差仅 $-4.2\%$，皮质骨为 $-22.0\%$，而多孔板障衰减坍塌达 **$-51.6\%$**（局部声速膨胀 $+41.7\%$）；改用全局 **$y=2.0$** 后，四类组织在 $f_0$ 处同步收敛至 **$0.4\%$ 以内**。
+- **$y < 1$ 板障单层局部 Hadamard 爆破：** 在 $y=0.95$ 下，均匀皮质骨完全稳定（$M(k_0)=+0.73$，$|p|_{\max}=1.26\times 10^{-3}\text{ Pa}$）；但嵌入一层仅 **$2.5\text{ mm}$ 厚的多孔板障核心**（`9.5 dB/(cm·MHz)`，$c_0=2500\text{ m/s}$）即令局部刚度变负（$M(k_0)=-0.11, M(k_{\min})=-0.30$），原地触发 **$8.79\times 10^{61}\text{ Pa}$** 指数爆破。全局采用 $y=2.0$ 则保证任意高衰减 CT 体素恒有 $\eta(\mathbf{r}) \equiv 0$。
+
+<img src="figures/fig13_multitissue_ct_voxel_stability.png" width="700" alt="多组织全局标量y同步误差与CT体素Hadamard稳定相图">
+
+*图 13. CT 异质多组织耦合与局部稳定性审计（`results/multitissue_ct_stability.json`）。(a) 四类组织在全局标量 $y$ 下的同步误差；(b) $y < 1$ 下 CT 板障体素 $(y, \alpha_{\mathrm{lit}})$ 局部 Hadamard 爆破边界。*
+
+### 4. 跨后端生态兼容矩阵（`MATLAB`、`C++ OMP`、`CUDA`、`k-wave-python`）
+
+由于 `kspaceFirstOrder_saveToDisk.m` 在导出 HDF5 时直接预计算写入 `absorb_tau` 与 `absorb_eta` 而不传递 MATLAB 专属的 `no_dispersion` 开关，且 `kspaceFirstOrder-OMP` 与 `kspaceFirstOrder-CUDA` 均在 C++ 层拦截 `alpha_power == 1.0`，底层完全走 HDF5 + C++/CUDA 二进制管线的 **`k-wave-python`** 同样受此约束（`results/backend_ecosystem_matrix.json`）：
+
+| 求解后端 / 生态 | 精确 `y = 1` + `no_dispersion` | 默认色散 $y \approx 1$ | `fitPowerLawParams` | **路线 A（`y = 2`, $f_0$ 匹配）** |
+|---|---|---|---|---|
+| **MATLAB CPU**（原生 `.m`） | 支持（−0.49%，无 KK 相位） | 严重失真或爆破 | 二维聚焦峰值跌落 30%–53% | **安全且精确（推荐）** |
+| **C++ OpenMP**（`kspaceFirstOrder-OMP`） | 拒绝（C++ 拦截 `y == 1`） | 严重失真或爆破 | 二维聚焦峰值跌落 30%–53% | **安全且精确（推荐）** |
+| **CUDA GPU**（`kspaceFirstOrder-CUDA`） | 拒绝 `y = 1` 且忽略 `no_dispersion` | +56.7%（`1.01`）；爆破（`0.99`） | 二维聚焦峰值跌落 30%–53% | **安全且精确（推荐）** |
+| **`k-wave-python`**（HDF5 → OMP/CUDA） | 被底层 C++/CUDA 二进制拒绝 | 严重失真或爆破 | 二维聚焦峰值跌落 30%–53% | **跨平台唯一通用方案** |
+
 ## 结论
 
 为同时避开代数换算失配与分数阶拉普拉斯奇点，建议在需要保证相速度精度或使用 GPU/CUDA 加速的仿真中**采用 $y=2$ 配合 $\alpha_{\mathrm{coeff}} = \alpha_{\mathrm{lit}} f_0^{1-y}$（$f_0$ 用 MHz）进行参考频率匹配**（同时注意离开 $f_0$ 后衰减按二次方而非线性缩放）。仅当确认使用 MATLAB CPU 求解器、需要线性全频段衰减且可忽略 Kramers–Kronig 相位耦合时，才可使用 $y=1$ 配合 `no_dispersion`；切勿在 $y \approx 1$ 默认色散或 `fitPowerLawParams` 下忽视相速度畸变。
@@ -213,8 +277,8 @@ $$
 | 层级 | 内容范围 | 所需环境 | GitHub Actions CI 是否运行 |
 |---|---|---|---|
 | **1. Python 解析自检** | 单位换算、参考频率匹配与解析 PDE 校验（`src/simulate_1d.py`，非 k-Wave 数值求解器） | Python 3.11+，`requirements.txt`（`numpy`、`matplotlib`） | 是 |
-| **2. Python 图表重绘** | 基于仓库内已提交的 `results/*.json` 重绘 `figures/` 全部 9 张图 | Python 3.11+，`requirements.txt`（`numpy`、`matplotlib`） | 是 |
-| **3. MATLAB 数值基准复现** | 重跑全部 1-D k-Wave 仿真并重新生成 `results/*.json`（含可选 3-D CUDA 对照） | **MATLAB R2026a + k-Wave 1.4.1** 加入 `PATH`（GPU 对照另需 `kspaceFirstOrder-CUDA v1.3`） | 否（需本地 MATLAB/k-Wave） |
+| **2. Python 图表重绘** | 基于仓库内已提交的 `results/*.json` 重绘 `figures/` 全部 17 张图 | Python 3.11+，`requirements.txt`（`numpy`、`matplotlib`） | 是 |
+| **3. MATLAB 数值基准复现** | 重跑全部 1-D 与 2-D k-Wave 仿真并重新生成 `results/*.json` | **MATLAB R2026a + k-Wave 1.4.1**（或 `.github/workflows/matlab_cloud_benchmarks.yml` 免费云端流水线） | 是（`matlab_cloud_benchmarks.yml`） |
 
 ### 第 1 & 2 层：纯 Python 解析自检与图表重绘（无需 MATLAB）
 
@@ -224,21 +288,24 @@ pip install -r requirements.txt
 # 第 1 层：解析参数换算与 PDE 校验
 python src/simulate_1d.py
 
-# 第 2 层：基于已提交 JSON 重绘全部图表
+# 第 2 层：基于已提交 JSON 重绘全部 17 张图表
 python src/run_experiments.py --plot-only
 python src/plot_near_y1_frequency_scan.py
+
+# 可选：用纯 Python k 空间求解器重跑第四部分 1-D/2-D 异质聚焦与宽带实验
+python src/run_v12_transcranial_and_broadband.py
 ```
 
 ### 第 3 层：完整 MATLAB + k-Wave 数值基准复现
 
-若本机已安装 **MATLAB R2026a** 与 **k-Wave 1.4.1** 并加入 `PATH`：
+若本机已安装 **MATLAB R2026a** 与 **k-Wave 1.4.1** 并加入 `PATH`（或直接通过 GitHub Actions `Run Native MATLAB + k-Wave Cloud Benchmarks` 云端运行）：
 
 ```bash
 python src/run_experiments.py
 python src/plot_near_y1_frequency_scan.py
 ```
 
-或在 MATLAB 中直接运行 `addpath('src/matlab'); run_all_benchmarks;`。`results/` 目录下全部 1-D JSON 数据均已实现 100% 脚本可复现：
+或在 MATLAB 中直接运行 `addpath('src/matlab'); run_all_benchmarks; run_transcranial_and_broadband_v12;`。`results/` 目录下全部 JSON 数据均已实现 100% 脚本可复现：
 
 | 文件 | 生成脚本 |
 |---|---|
@@ -250,12 +317,13 @@ python src/plot_near_y1_frequency_scan.py
 | `results/worked_example_part3.json`, `results/fit_power_law_params_audit.json` | `src/matlab/run_singularity_and_diagnostics.m` |
 | `results/interior_source_validation.json` | `src/matlab/validate_interior_source.m` |
 | `results/cuda_y1_backend_control_20260914.json` | `src/matlab/validate_kwave_cuda_y1_*.m`（可选 GPU 对照） |
+| `results/transcranial_focusing_2d.json`, `results/broadband_pulse_causality.json`, `results/multitissue_ct_stability.json`, `results/backend_ecosystem_matrix.json` | `src/matlab/run_transcranial_and_broadband_v12.m` 与 `src/run_v12_transcranial_and_broadband.py` |
 
 ## 局限性
 
-- 1-D 与 3-D 控制实验均为均匀介质；真实经颅超声在松质骨散射、折射及纵波-横波模式转换上的能量损失不由 `alpha_coeff` 单独刻画。
-- `no_dispersion` 关闭因果 Kramers–Kronig 相位耦合，对短宽带脉冲会造成相位失真。
-- CUDA 行为仅针对测试的 k-Wave 1.4.1 / CUDA v1.3 组合验证，更新版本的 C++/CUDA 二进制需独立核实。
+- 纵波流体声学近似：第四部分已覆盖异质曲率颅骨折射聚焦、Fabry–Pérot 层状干涉与三层 CT 板障稳定性，但大入射角（$>20^\circ$）下的弹性纵-横波模式转换（`pstdElastic2D/3D`）与骨小梁显式多重散射仍需全弹性固体模型刻画。
+- 路线 A（`y = 2`）带外二次方滚降：在 `8 mm` 颅骨厚度下对 $\ge 3$ 周期宽带脉冲（带宽 $\le 75\%$）波形 $L_2$ 误差低于 $2.5\%$，但跨多个倍频程且传播距离达数厘米的超宽带骨导场景建议结合多弛豫或因果时域求解器。
+- 预编译二进制版本：C++/CUDA 与 HDF5 结论基于 k-Wave 1.4.1 与 `kspaceFirstOrder-OMP/CUDA v1.3`，后续上游版本可通过仓库内附脚本独立复核。
 
 ## 作者
 

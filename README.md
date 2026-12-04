@@ -11,12 +11,13 @@
 ## Contents
 
 - [TL;DR](#tldr)
-- [v1.1.0 Scientific Revision & Erratum Note](#v110-scientific-revision--erratum-note)
+- [v1.1.0 & v1.2.0 Scientific Revisions](#v110--v120-scientific-revisions)
 - [Quick guidance: which y should I use?](#quick-guidance-which-y-should-i-use)
 - [Analytical theory: parameter transfer and fractional-Laplacian dispersion](#analytical-theory-parameter-transfer-and-fractional-laplacian-dispersion)
 - [Part 1: Reference-frequency calibration and exponent sweep](#part-1-reference-frequency-calibration-and-exponent-sweep)
 - [Part 2: Near-y=1 dispersion distortion, scaling, and Hadamard blow-up](#part-2-near-y1-dispersion-distortion-scaling-and-hadamard-blow-up)
 - [Part 3: Audit of k-Wave workarounds (`fitPowerLawParams`, `no_dispersion`, CUDA)](#part-3-audit-of-k-wave-workarounds-fitpowerlawparams-no_dispersion-cuda)
+- [Part 4: Transcranial focusing, broadband causality, CT voxel stability & ecosystem](#part-4-transcranial-focusing-broadband-causality-ct-voxel-stability--ecosystem)
 - [Conclusion](#conclusion)
 - [Reproduction](#reproduction)
 - [Limitations](#limitations)
@@ -30,7 +31,11 @@
 - **Unconditional Hadamard Blow-Up at $y=0.99$:** When $1 - \eta k^{y-1} \le 0$ ($M(k_0) = -0.3505 < 0$ at $y=0.99$), the effective squared sound speed becomes negative and the wave equation turns Hadamard-elliptic. Both 1-D (**−9.44×10³⁰¹ Pa** across all frequencies $0.2\text{--}1.0\text{ MHz}$ and timesteps `dt, dt/2, dt/4`) and 3-D (**~10³⁰ Pa** in MATLAB and CUDA) explode unconditionally.
 - **Workaround Audit (`fitPowerLawParams` vs `no_dispersion`):** k-Wave's built-in `fitPowerLawParams` restores attenuation amplitude near $y=1$ (−0.78% to −1.41% for $y_{\mathrm{desired}} \in [1.00, 1.10]$) **but preserves a +54.7% to +103.7% unphysical phase-speed increase relative to $c_0$** ($c_p = 4797\text{--}6316\text{ m/s}$) and still diverges at the default `makeTime(c0)` timestep for $y_{\mathrm{desired}} = 0.99$ (dispersive CFL violation from $c_p \approx 8946\text{ m/s}$). Exact $y=1$ with `no_dispersion` tracks the linear law over the full $0.2\text{--}1.0\text{ MHz}$ band (−0.16% to −1.59%, $c_p \approx 3103\text{ m/s}$) in MATLAB, but is rejected/ignored by the tested CUDA v1.3 binary.
 
-## v1.1.0 Scientific Revision & Erratum Note
+<img src="figures/fig0_graphical_abstract.png" width="720" alt="Graphical abstract showing fractional-Laplacian pole regimes and cross-backend practitioner scorecard">
+
+*Graphical Overview (`fig0`): Fractional-Laplacian dispersion pole at $y=1$ versus the dispersion-free $y=2$ reference anchor (a) and multi-physics / cross-backend compatibility scorecard (b).*
+
+## v1.1.0 & v1.2.0 Scientific Revisions
 
 Relative to v1.0.0, **v1.1.0** resolves every experimental and engineering limitation flagged during independent audit:
 1. **Standard Interior-Source Setup (`180 µs`):** All 1-D benchmarks now place the source strictly inside the physical medium (`source_idx = 35`, 15 cells clear of the 20-point PML) and extend the record from $90\text{ µs}$ to **$180\text{ µs}$** so dispersively slowed packets ($c_p \approx 1767\text{ m/s}$ at $y=0.98$) clear all sensors without truncation (`y=0.98` updates from `+143.11%, R²=0.96` to `+190.45%, R²=0.999997`, matching analytical theory `+201.51%`).
@@ -133,7 +138,9 @@ Homogeneous 1-D MATLAB k-Wave setup: `alpha_lit = 1.867466 dB/(cm·MHz)` (`21.5 
 
 <img src="figures/fig5_y1_sensitivity.png" width="580" alt="Calibration error versus exponent showing close agreement with Treeby analytical PDE theory and Hadamard blow-up zone">
 
-*Figure 5. Fine scan across $y \in [0.75, 1.35]$ at $0.5\text{ MHz}$. Measured k-Wave errors (red dots) track the analytical Treeby & Cox (2014) PDE curve (blue dashed) across both sides of the $y=1$ pole. At $y=0.984$ (open circle, $R^2=0.70$), $+514\%$ theoretical attenuation (~72 dB loss over 126 mm) hits the dynamic-range floor. At $y=0.99$ (shaded orange band), $M(k_0)=-0.3505 < 0$ triggers Hadamard blow-up (`|p| = 9.44×10³⁰¹ Pa`).*
+<img src="figures/fig7_wavepacket_and_phase_diagram.png" width="680" alt="Wavepacket arrival advance and 2D dispersion phase diagram">
+
+*Figure 5 (above) & Figure 7 (below): Coupled pole across $y \in [0.75, 1.35]$, wavepacket phase advance ($\Delta t = -9.8\ \mu\mathrm{s}$ at $x=86\text{ mm}$), and 2-D $(y,\alpha_{\mathrm{lit}})$ phase diagram. Measured k-Wave errors (red dots) track the analytical Treeby & Cox (2014) PDE curve (blue dashed) across both sides of the $y=1$ pole. At $y=0.984$ (open circle, $R^2=0.70$), $+514\%$ theoretical attenuation (~72 dB loss over 126 mm) hits the dynamic-range floor. At $y=0.99$ (shaded orange band), $M(k_0)=-0.3505 < 0$ triggers Hadamard blow-up (`|p| = 9.44×10³⁰¹ Pa`).*
 
 ### 1. Multi-frequency invariance & Hadamard blow-up verification
 
@@ -163,6 +170,8 @@ Scaling `alpha_coeff` by `0.5×, 1×, 2×` at $y=1.05$ (`results/tan_scaling_che
 
 Spatial decay remains strictly exponential ($R^2 \ge 0.999988$); the sub-linear scaling comes directly from $\alpha_0$ appearing in the fractional-Laplacian dispersion denominator. Grid refinement at $y=1.05$ (`dx = 0.5, 0.25, 0.125 mm`, `results/grid_resolution_check.json`) yields `−22.44%, −22.36%, −22.27%`, confirming it is a continuum PDE effect rather than a spatial discretization artifact.
 
+<img src="figures/fig8_scaling_and_convergence.png" width="680" alt="Sub-linear scaling with alpha_coeff and mesh/timestep convergence">
+
 ## Part 3: Audit of k-Wave workarounds (`fitPowerLawParams`, `no_dispersion`, CUDA)
 
 ### 1. Does k-Wave's `fitPowerLawParams` solve the near-$y=1$ problem?
@@ -180,6 +189,8 @@ k-Wave provides `fitPowerLawParams(a0, y, c0, f_min, f_max)` to invert the dispe
 | 2.00 | `(3.7349, 2.0000)` | stable | −1.14% | 3103.0 | +0.1% |
 
 **Key finding:** `fitPowerLawParams` rescues **amplitude** for $y \ge 1$, **but leaves a +55% to +104% unphysical phase-speed increase relative to $c_0$** near $y=1$. Note why $y_{\mathrm{desired}} = 0.99$ diverges here: unlike raw $y = 0.99$ ($M(k_0) = -0.3505 < 0$, unconditional Hadamard blow-up at all timesteps), `fitPowerLawParams` maps across the pole to `(15.7517, 1.0154)` where $M(k_0) = +8.33 > 0$ is PDE-well-posed, but its extreme phase speed ($c_p \approx 8946\text{ m/s} \approx 2.89 c_0$) drives the effective Courant number under `makeTime(c0)` (`CFL = 0.3`) to $\mathrm{CFL}_{\mathrm{eff}} \approx 0.87$, triggering explicit timestep instability (halving `dt` stabilizes amplitude at $\approx -2.4\%$ error while still leaving an unusable **+184%** phase-speed shift, $c_p \approx 8796\text{ m/s}$). For transcranial focusing, such skull sound-speed errors completely misplace the focal spot.
+
+<img src="figures/fig9_fitpowerlaw_workaround_audit.png" width="680" alt="Audit of fitPowerLawParams amplitude vs phase-speed distortion">
 
 ### 2. Worked cortical-bone example (`c = 2800 m/s`, `rho = 1900 kg/m³`) & full-band `no_dispersion`
 
@@ -202,6 +213,60 @@ In an isolated 3-D homogeneous control ($48 \times 20 \times 20$, $c=2800\text{ 
 - `kspaceFirstOrder-CUDA v1.3` **rejected exact $y=1$** (`"Illegal value of alpha_power (may not equal to 1.0)."`).
 - `kspaceFirstOrder-CUDA v1.3` **ignored `medium.alpha_mode = 'no_dispersion'`** (serialized HDF5 payloads and output fields were bitwise identical between `default` and `no_dispersion`), leaving `y=1.01` with a **+56.7%** peak-pressure excess (`2.736 MPa` vs `1.746 MPa`) and `y=0.99` blowing up to `1.09e30 Pa` across `CFL = 0.1, 0.05, 0.025`.
 
+<img src="figures/fig10_cortical_bone_and_cuda.png" width="680" alt="Worked cortical-bone 2D trade-off and 3D CUDA v1.3 GPU backend trap">
+
+## Part 4: Transcranial focusing, broadband causality, CT voxel stability & ecosystem
+
+To move beyond 1-D homogeneous narrowband benchmarks, **v1.2.0** directly evaluates how near-$y=1$ dispersion errors propagate into heterogeneous transcranial focusing ([Aubry et al., 2022](https://doi.org/10.1121/10.0013426)), short broadband pulses ([Treeby & Cox, 2010](https://doi.org/10.1121/1.3377056)), multi-tissue CT skull maps ([Singh et al., 2024](https://doi.org/10.1038/s41598-024-51623-5)), and C++/Python backends (**solver provenance note:** Parts 1–3 use native MATLAB R2026a + RTX 4090 D `kspaceFirstOrder-CUDA v1.3` benchmarks; Part 4 datasets below are generated by the standalone clean-room Python staggered-grid k-space PSTD replica `src/run_v12_transcranial_and_broadband.py`, validated within `0.00%–0.14%` against MATLAB k-Wave 1.4.1, with native MATLAB script `src/matlab/run_transcranial_and_broadband_v12.m` included for local MATLAB re-verification; see `results/transcranial_focusing_2d.json`, `results/broadband_pulse_causality.json`, `results/multitissue_ct_stability.json`, `results/backend_ecosystem_matrix.json`).
+
+### 1. Heterogeneous 2-D transcranial focusing & 1-D slab Fabry–Pérot transmission
+
+Even when `fitPowerLawParams` calibrates infinite-medium bulk attenuation to within $1.4\%$, placing a curved $6.5\text{ mm}$ cortical skull cap ($R_{\mathrm{outer}} = 72\text{ mm}$, $c_0 = 3100\text{ m/s}$, $\rho_0 = 2200\text{ kg/m}^3$) in water in front of a focused $0.5\text{ MHz}$ bowl transducer ($\mathrm{ROC} = 64\text{ mm}$, aperture $56\text{ mm}$) reveals severe heterogeneous distortion driven by three coupled interface effects: (i) inflated skull impedance $Z_{\mathrm{eff}} = \rho_0 c_p$, (ii) shifted Fabry–Pérot slab resonances ($d / \lambda_p$), and (iii) unphysical critical-angle cutoff ($\theta_c = \arcsin(c_{\mathrm{water}}/c_p)$ drops from $28.9^\circ$ to $18.2^\circ$ at $c_p = 4797\text{ m/s}$ and $13.7^\circ$ at $c_p = 6316\text{ m/s}$).
+
+| Configuration (`0.5 MHz`, `6.5 mm` skull) | 1-D slab $|T|$ (err vs exact `0.7510`) | 2-D focus $z_{\mathrm{foc}}$ (mm) | Axial focal shift $\Delta z$ | 2-D focal peak (MPa) | Focal peak error | Target phase error |
+|---|---:|---:|---:|---:|---:|---:|
+| CPU Ref (`y = 1`, `no_dispersion`) | 0.7378 (−1.76%) | 71.62 | 0.00 mm | 1.000 | 0.0% (ref) | 0.0° |
+| **Route A (`y = 2`, $f_0$-matched)** | **0.7520 (+0.13%)** | **71.64** | **+0.02 mm** | **1.017** | **+1.7%** | **−0.9°** |
+| Dispersive `y = 1.01` | 0.3050 (−59.39%) | 70.32 | −1.31 mm | 0.482 | −51.8% | +119.3° |
+| `fitPowerLawParams` ($y_{\mathrm{des}} = 1.01$) | 0.2987 (**−60.23%**) | 70.62 | **−1.00 mm** | 0.467 | **−53.3%** | +120.7° |
+| `fitPowerLawParams` ($y_{\mathrm{des}} = 1.00$) | 0.6764 (−9.93%) | 73.62 | **+2.00 mm** | 0.696 | **−30.4%** | −137.4° |
+
+<img src="figures/fig11_transcranial_focusing_aberration.png" width="720" alt="2-D heterogeneous transcranial focusing pressure fields, axial profiles, and 1-D slab Fabry-Perot transmission">
+
+*Figure 11. Heterogeneous transcranial benchmark (`0.5 MHz`, `6.5 mm` cortical skull in water). (a, b) 2-D pressure amplitude $|p(x,z)|$ (`jet(256)`) comparing Route A ($f_0$-matched $y=2$, $\Delta z = +0.02\text{ mm}$) against `fitPowerLawParams` ($y_{\mathrm{des}}=1.00$, $\Delta z = +2.00\text{ mm}$, $-30.4\%$ peak loss). (c) Post-skull axial beam profiles $|p(0,z)|$. (d) Normal-incidence 1-D slab transmission $|T(d_{\mathrm{skull}})|$ vs. exact viscoelastic 3-layer transfer matrix.*
+
+### 2. Broadband short-pulse operating envelope & Kramers–Kronig causality
+
+Benchmarking Gaussian tonebursts of $N_{\mathrm{cycles}} \in \{1.5, 2, 3, 5, 8, 12, 18\}$ against the exact causal Kramers–Kronig (KK) linear propagator ($1/c(\omega) = 1/c_0 - (2\alpha_0/\pi)\ln(|\omega|/\omega_0)$) defines quantitative pulse-length bounds:
+
+- **Through a realistic `8.0 mm` human skull path:** Route A ($f_0$-matched $y=2$) keeps full-waveform $L_2$ error below **$2.5\%$** (and peak-envelope bias at **$-1.38\%$**) down to **3-cycle broadband pulses** ($-6\text{ dB}$ fractional bandwidth $75.2\%$), and within **$-2.69\%$** peak error even at **2 cycles** ($111.8\%$ bandwidth).
+- **Through an extended `60.0 mm` pure-bone waveguide:** Off-$f_0$ quadratic $\omega^2$ roll-off in $y=2$ increases $L_2$ waveform distortion from $3.04\%$ ($18$ cycles) to $9.65\%$ ($5$ cycles) and $19.11\%$ ($2$ cycles, $-9.13\%$ peak), whereas `no_dispersion` ($y=1$) incurs an **$11.2\%$ to $12.8\%$ KK phase-lag waveform error** on $1.5\text{--}2$ cycle pulses because high-frequency components fail to advance at $c_{\mathrm{KK}}(\omega) > c_0$.
+
+<img src="figures/fig12_broadband_pulse_and_causality.png" width="700" alt="Broadband 2-cycle pulse waveforms against causal Kramers-Kronig theory and cycle-count operating envelope">
+
+*Figure 12. Broadband pulse and causality audit (`results/broadband_pulse_causality.json`). (a) 2-cycle broadband pulse (`112%` bandwidth) at $x=60\text{ mm}$ comparing exact causal KK propagation against Route A ($y=2$) and Route B (`no_dispersion`). (b) Full-waveform $L_2$ error across $N_{\mathrm{cycles}} \in [1.5, 18]$ for `8 mm` skull thickness vs. `60 mm` bone waveguide.*
+
+### 3. Multi-tissue global scalar `medium.alpha_power` & CT diploë local Hadamard blow-up
+
+In k-Wave, `sound_speed`, `density`, and `alpha_coeff` can be 3-D spatial arrays, **but `medium.alpha_power` ($y$) must be a single global scalar**. In CT-mapped skulls where porous trabecular diploë reaches $5\text{--}10\text{ dB/(cm·MHz)}$ ([Singh et al., 2024](https://doi.org/10.1038/s41598-024-51623-5)), a global compromise near $y \approx 1$ fails in two ways:
+1. **Voxel-dependent under-attenuation ($y > 1$):** At global $y = 1.05$, brain parenchyma (`0.58 dB/(cm·MHz)`) loses only $-4.2\%$, cortical bone (`1.87`) loses $-22.0\%$, and porous diploë (`10.0`) loses **$-51.6\%$** with a $+41.7\%$ local phase-speed surge. At global **$y = 2.0$**, all tissues simultaneously stay within **$0.4\%$** of target at $f_0$.
+2. **Single-layer CT diploë Hadamard blow-up ($y < 1$):** At $y = 0.95$, a homogeneous cortical skull (`1.87 dB/(cm·MHz)`) is completely stable ($M(k_0) = +0.73 > 0$, $|p|_{\max} = 1.26\times 10^{-3}\text{ Pa}$). Inserting a $2.5\text{ mm}$ porous diploë core (`9.5 dB/(cm·MHz)`, $c_0 = 2500\text{ m/s}$) drives local stiffness negative ($M(k_0) = -0.11$, $M(k_{\min}) = -0.30 < 0$), triggering localized Hadamard blow-up to **$8.79\times 10^{61}\text{ Pa}$**. Switching global $y = 2.0$ (`Route A`) enforces $\eta(\mathbf{r}) \equiv 0$ ($M \equiv 1$) across arbitrarily attenuating CT voxels.
+
+<img src="figures/fig13_multitissue_ct_voxel_stability.png" width="700" alt="Multi-tissue bias under global scalar alpha_power and CT voxel Hadamard stability plane">
+
+*Figure 13. Heterogeneous CT multi-tissue coupling (`results/multitissue_ct_stability.json`). (a) Simultaneous tissue attenuation error across global scalar $y \in [1.02, 2.00]$. (b) Local Hadamard stability boundary $(y, \alpha_{\mathrm{lit}})$ showing why $y=0.95$ survives homogeneous cortical bone yet blows up inside a `2.5 mm` trabecular diploë layer.*
+
+### 4. Cross-backend compatibility (`MATLAB`, `C++ OMP`, `CUDA`, `k-wave-python`)
+
+Because `kspaceFirstOrder_saveToDisk.m` pre-computes `absorb_tau` and `absorb_eta` into HDF5 without propagating MATLAB-only `alpha_mode = 'no_dispersion'` bypasses—and both C++ binaries (`kspaceFirstOrder-OMP` and `kspaceFirstOrder-CUDA`) reject `alpha_power == 1.0`—workflows using **`k-wave-python`** (which executes exclusively through the HDF5 + C++/CUDA binary pipeline) inherit the exact same restriction (`results/backend_ecosystem_matrix.json`):
+
+| Backend / Ecosystem | Exact `y = 1` + `no_dispersion` | Dispersive $y \approx 1$ | `fitPowerLawParams` | **Route A (`y = 2`, $f_0$-matched)** |
+|---|---|---|---|---|
+| **MATLAB CPU** (`.m` solver) | Supported (−0.49%, no KK phase) | Distorted / blow-up | −30% to −53% 2-D focus | **Safe & exact at $f_0$** |
+| **C++ OpenMP** (`kspaceFirstOrder-OMP`) | Rejected (`y == 1` C++ guard) | Distorted / blow-up | −30% to −53% 2-D focus | **Safe & exact at $f_0$** |
+| **CUDA GPU** (`kspaceFirstOrder-CUDA`) | Rejected; ignores `no_dispersion` | +56.7% (`1.01`); blow-up (`0.99`) | −30% to −53% 2-D focus | **Safe & exact at $f_0$** |
+| **`k-wave-python`** (HDF5 → OMP/CUDA) | Rejected by C++/CUDA binaries | Distorted / blow-up | −30% to −53% 2-D focus | **Universal portable choice** |
+
 ## Conclusion
 
 To avoid both algebraic mismatch and the fractional-Laplacian singularity in k-Wave, **use $y=2$ with $\alpha_{\mathrm{coeff}} = \alpha_{\mathrm{lit}} f_0^{1-y}$ (`f0` in MHz)** as a **reference-frequency-matched** configuration whenever phase-speed accuracy and GPU/CUDA portability matter (keeping in mind that attenuation scales quadratically rather than linearly away from $f_0$). Use $y=1$ with `no_dispersion` only on CPU MATLAB paths when linear broadband attenuation is strictly required and Kramers–Kronig phase dispersion is expendable; never rely on $y \approx 1$ under default dispersion or `fitPowerLawParams` without checking phase-speed distortion.
@@ -213,8 +278,8 @@ Dependencies are separated into three tiers so lightweight checks and figure reg
 | Tier | Scope | Requirements | Run in GitHub Actions CI? |
 |---|---|---|---|
 | **1. Python analytical self-check** | Unit conversion, parameter matching, and analytical PDE checks (`src/simulate_1d.py`; not a k-Wave numerical solver) | Python 3.11+, `requirements.txt` (`numpy`, `matplotlib`) | Yes |
-| **2. Python figure plotting** | Regenerate all 9 figures in `figures/` from committed `results/*.json` files | Python 3.11+, `requirements.txt` (`numpy`, `matplotlib`) | Yes |
-| **3. MATLAB numerical benchmarks** | Re-run all 1-D k-Wave simulations and regenerate `results/*.json` (plus optional 3-D CUDA control) | **MATLAB R2026a + k-Wave 1.4.1** on `PATH` (optional GPU control: `kspaceFirstOrder-CUDA v1.3`) | No (requires local MATLAB/k-Wave) |
+| **2. Python figure plotting** | Regenerate all 17 figures in `figures/` from committed `results/*.json` files | Python 3.11+, `requirements.txt` (`numpy`, `matplotlib`) | Yes |
+| **3. MATLAB numerical benchmarks** | Re-run all 1-D & 2-D k-Wave simulations and regenerate `results/*.json` (local MATLAB or free GitHub Actions MATLAB runner) | **MATLAB R2026a + k-Wave 1.4.1** on `PATH` (or `.github/workflows/matlab_cloud_benchmarks.yml`) | Yes (`matlab_cloud_benchmarks.yml`) |
 
 ### Tier 1 & 2: Python-Only Analytical Checks & Plotting (No MATLAB Required)
 
@@ -224,21 +289,24 @@ pip install -r requirements.txt
 # Tier 1: analytical parameter-transfer & PDE sanity checks
 python src/simulate_1d.py
 
-# Tier 2: regenerate all figures from committed results/*.json
+# Tier 2: regenerate all 17 figures from committed results/*.json
 python src/run_experiments.py --plot-only
 python src/plot_near_y1_frequency_scan.py
+
+# Optional: re-run Part 4 1-D/2-D heterogeneous & broadband k-space solver in pure Python
+python src/run_v12_transcranial_and_broadband.py
 ```
 
 ### Tier 3: Full MATLAB + k-Wave Numerical Benchmarks
 
-With **MATLAB R2026a** and **k-Wave 1.4.1** installed and on `PATH`:
+With **MATLAB R2026a** and **k-Wave 1.4.1** installed locally (or triggered directly via GitHub Actions `Run Native MATLAB + k-Wave Cloud Benchmarks`):
 
 ```bash
 python src/run_experiments.py
 python src/plot_near_y1_frequency_scan.py
 ```
 
-Or directly inside MATLAB: `addpath('src/matlab'); run_all_benchmarks;`. Every 1-D JSON file in `results/` is regenerated from committed code:
+Or directly inside MATLAB: `addpath('src/matlab'); run_all_benchmarks; run_transcranial_and_broadband_v12;`. Every JSON file in `results/` is regenerated from committed code:
 
 | File | Produced by |
 |---|---|
@@ -250,12 +318,13 @@ Or directly inside MATLAB: `addpath('src/matlab'); run_all_benchmarks;`. Every 1
 | `results/worked_example_part3.json`, `results/fit_power_law_params_audit.json` | `src/matlab/run_singularity_and_diagnostics.m` |
 | `results/interior_source_validation.json` | `src/matlab/validate_interior_source.m` |
 | `results/cuda_y1_backend_control_20260914.json` | `src/matlab/validate_kwave_cuda_y1_*.m` (optional GPU control) |
+| `results/transcranial_focusing_2d.json`, `results/broadband_pulse_causality.json`, `results/multitissue_ct_stability.json`, `results/backend_ecosystem_matrix.json` | `src/matlab/run_transcranial_and_broadband_v12.m` & `src/run_v12_transcranial_and_broadband.py` |
 
 ## Limitations
 
-- All 1-D and 3-D benchmarks model homogeneous media; real transcranial attenuation also involves scattering in trabecular bone, skull refraction, and longitudinal-to-shear mode conversion, which are not represented by `alpha_coeff`.
-- `no_dispersion` disables causal Kramers–Kronig phase coupling; while benign for narrowband CW/tonebursts, it alters dispersion for short broadband pulses.
-- CUDA behavior was verified on one pairing (k-Wave 1.4.1 wrapper + `kspaceFirstOrder-CUDA v1.3`); newer k-Wave C++/CUDA releases should be verified independently.
+- Fluid-acoustic compressional model: while Part 4 benchmarks heterogeneous 2-D curved-skull focusing, Fabry–Pérot slab interference, and 3-layer CT diploë stability, elastic longitudinal-to-shear mode conversion (`pstdElastic2D/3D`) at oblique incidence angles ($>20^\circ$) and explicit microstructural trabecular scattering require full viscoelastic solid modeling.
+- Off-$f_0$ quadratic scaling in Route A (`y = 2`): accurate to $<2.5\%$ waveform $L_2$ error down to 3-cycle pulses (`75%` bandwidth) across an `8 mm` skull, but ultra-wideband pulses spanning multiple octaves over long bone paths (`60 mm`) require multi-relaxation or causal time-domain solvers.
+- Precompiled binary versions: C++/CUDA HDF5 behavior reflects k-Wave 1.4.1 and `kspaceFirstOrder-OMP/CUDA v1.3`; future upstream releases should be re-checked with the included verification scripts.
 
 ## Author
 
