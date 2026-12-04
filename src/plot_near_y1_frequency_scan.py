@@ -1,148 +1,163 @@
+"""Regenerate the 3 near-y=1 multi-frequency supplementary figures in unified large-font Nature style."""
+from __future__ import annotations
+
 import json
 import math
-from pathlib import Path
+import os
+import sys
 
 import matplotlib.pyplot as plt
+import numpy as np
 
-from constants import (
-    alpha_lit_dB_cm_MHz,
-    c_bone,
-    matched_alpha_coeff,
-    treeby_actual_attenuation_db_cm,
-)
+THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.dirname(THIS_DIR)
+if THIS_DIR not in sys.path:
+    sys.path.insert(0, THIS_DIR)
 
-
-ROOT = Path(__file__).resolve().parents[1]
-RESULTS = ROOT / "results"
-FIGURES = ROOT / "figures"
+import constants as C
+from plot_style import FREQ_SEQ, NATURE as N, apply_nature_style, resolve_vertical_positions, save_nature_fig
 
 
-def load_result(y):
-    tag = str(y).replace(".", "p")
-    path = RESULTS / f"near_y_frequency_y{tag}.json"
-    if path.exists():
-        return json.loads(path.read_text())
-    raise FileNotFoundError(path)
+def _load(results_dir: str, name: str):
+    with open(os.path.join(results_dir, name), "r", encoding="utf-8") as fh:
+        return json.load(fh)
 
 
-def _is_valid_row(row):
-    val = row.get("relative_error_percent")
-    return (
-        row.get("field_status", "stable") == "stable"
-        and val is not None
-        and math.isfinite(val)
-    )
+def make_fixed_500khz(sing_scan: list) -> plt.Figure:
+    fig, ax = plt.subplots(figsize=(5.0, 3.6))
+    y_L = np.linspace(0.88, 0.9855, 220)
+    y_R = np.linspace(1.004, 1.16, 220)
+
+    def _br(arr):
+        sc, k0 = [], []
+        for yv in arr:
+            cf = C.matched_alpha_coeff(C.alpha_lit_dB_cm_MHz, float(yv), 0.5)
+            asc, _ = C.treeby_self_consistent_dispersion(0.5, cf, float(yv), 3100.0)
+            ak0 = C.treeby_actual_attenuation_db_cm(0.5, cf, float(yv), 3100.0)
+            sc.append(100.0 * (asc - C.target_dB_cm_at_f0) / C.target_dB_cm_at_f0 if math.isfinite(asc) else np.nan)
+            k0.append(100.0 * (ak0 - C.target_dB_cm_at_f0) / C.target_dB_cm_at_f0 if math.isfinite(ak0) else np.nan)
+        return np.array(sc), np.array(k0)
+
+    sc_L, k0_L = _br(y_L)
+    sc_R, k0_R = _br(y_R)
+    sub = [r for r in sing_scan if 0.88 <= float(r["y"]) <= 1.16 and r["field_status"] == "stable"]
+    sub_L = [r for r in sub if float(r["y"]) < 1.0 and (r.get("fit_R2") or 0) >= 0.99]
+    sub_R = [r for r in sub if float(r["y"]) > 1.0 and (r.get("fit_R2") or 0) >= 0.99]
+    sub_df = [r for r in sub if (r.get("fit_R2") or 0) < 0.99]
+
+    ax.axvspan(0.9866, 1.000, color=N["rose_bg"], alpha=0.92, zorder=0)
+    ax.axvline(1.000, color=N["crimson"], linestyle="--", linewidth=0.9)
+    ax.axhline(0.0, color=N["guide"], linewidth=0.85)
+    ax.plot(y_L, k0_L, color=N["muted"], linestyle="--", linewidth=1.25, label=r"$k_0$ PDE")
+    ax.plot(y_R, k0_R, color=N["muted"], linestyle="--", linewidth=1.25)
+    ax.plot(y_L, sc_L, color=N["navy"], linewidth=1.9, label="Exact PDE")
+    ax.plot(y_R, sc_R, color=N["navy"], linewidth=1.9)
+    ax.scatter([float(r["y"]) for r in sub_L + sub_R], [float(r["relative_error_percent"]) for r in sub_L + sub_R],
+               s=42, color=N["crimson"], edgecolors="white", linewidths=0.85, zorder=5, label="k-Wave")
+    if sub_df:
+        ax.scatter([float(sub_df[0]["y"])], [float(sub_df[0]["relative_error_percent"])],
+                   s=48, facecolors="white", edgecolors=N["slate"], linewidths=1.4, zorder=6, label="Floor ($0.984$)")
+
+    ax.annotate("$+190.5\\%$", xy=(0.98, 190.45), xytext=(0.888, 165.0), fontsize=10.0, color=N["navy"], fontweight="semibold",
+                arrowprops=dict(arrowstyle="-", lw=0.85, color=N["navy"]))
+    ax.annotate("$-57.4\\%$", xy=(1.01, -57.37), xytext=(1.055, -68.0), fontsize=10.0, color=N["crimson"], fontweight="semibold",
+                arrowprops=dict(arrowstyle="-", lw=0.85, color=N["crimson"]))
+    ax.set_xlim(0.88, 1.16)
+    ax.set_ylim(-85, 238)
+    ax.set_xlabel(r"Power-law exponent $y$")
+    ax.set_ylabel(r"Error at $500\ \mathrm{kHz}$ (%)")
+    ax.legend(loc="upper right", fontsize=9.3, handlelength=1.2, labelspacing=0.20)
+    return fig
 
 
-def main():
-    all_results = {}
-    aggregate = json.loads((RESULTS / "results_n_sweep.json").read_text())
-    for item in aggregate:
-        if "constants" in item:
-            all_results[round(float(item["constants"]["alpha_power"]), 2)] = item
-    for y in (0.98, 0.99, 1.01, 1.02):
-        all_results[y] = load_result(y)
-
-    # 1. Frequency error curves for STABLE near-y=1 exponents (y=0.99 excluded due to Hadamard blow-up)
-    colors = {
-        0.90: "#377eb8",
-        0.98: "#4daf4a",
-        1.00: "#111111",
-        1.01: "#ff7f00",
-        1.02: "#e41a1c",
-        1.05: "#a65628",
-        1.10: "#f781bf",
+def make_other_frequencies(results_dir: str, n_sweep: list) -> plt.Figure:
+    fig, ax_d = plt.subplots(figsize=(5.0, 3.6))
+    by_y = {round(float(item["n"]), 3): item for item in n_sweep if "frequency_sweep" in item}
+    all_y = {
+        **by_y,
+        0.98: _load(results_dir, "near_y_frequency_y0p98.json"),
+        1.01: _load(results_dir, "near_y_frequency_y1p01.json"),
+        1.02: _load(results_dir, "near_y_frequency_y1p02.json"),
     }
-    fig, ax = plt.subplots(figsize=(8.6, 5.4))
-    for y in (0.90, 0.98, 1.00, 1.01, 1.02, 1.05, 1.10):
-        result = all_results[y]
-        sweep = [r for r in result["frequency_sweep"] if _is_valid_row(r)]
-        f = [row["frequency_MHz"] for row in sweep]
-        e = [row["relative_error_percent"] for row in sweep]
-        style = "s--" if y == 1.00 else "o-"
-        label = f"y={y:g}" + (" (no_dispersion)" if y == 1.00 else "")
-        ax.plot(
-            f,
-            e,
-            style,
-            color=colors[y],
-            lw=2.0 if y in (0.98, 1.00, 1.01, 1.02) else 1.4,
-            ms=4.5,
-            label=label,
-        )
-    ax.axhspan(-5, 5, color="#d9ead3", alpha=0.45, label="within ±5%")
-    ax.axhline(0, color="#444", lw=0.8)
-    ax.axvline(0.5, color="#777", ls=":", lw=1)
-    ax.set_xlabel("Center frequency (MHz)")
-    ax.set_ylabel("Relative attenuation error (%)")
-    ax.set_title("Near-y=1 stable exponents across frequency (y=0.99 excluded: Hadamard blow-up)")
-    ax.grid(alpha=0.25)
-    ax.legend(ncol=2, fontsize=8, frameon=False)
-    fig.tight_layout()
-    FIGURES.mkdir(exist_ok=True)
-    fig.savefig(FIGURES / "near_y1_frequency_error.png", dpi=200)
-    plt.close(fig)
+    ax_d.axvspan(0.9866, 1.000, color=N["rose_bg"], alpha=0.9, zorder=0)
+    ax_d.axvline(1.000, color=N["crimson"], linestyle="--", linewidth=0.9)
+    ax_d.axhline(0.0, color=N["guide"], linewidth=0.85)
 
-    # 2. Fixed 500 kHz scan across y: NEVER connect across y=1 or through diverged y=0.99!
-    fixed_frequency = 0.5
-    left_y = (0.90, 0.98)
-    right_y = (1.01, 1.02, 1.05, 1.10)
+    for f_i, fm in enumerate([0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0]):
+        col = FREQ_SEQ[f_i]
+        lw = 2.1 if abs(fm - 0.5) < 1e-6 else 1.3
+        for pts in ([0.90, 0.98], [1.01, 1.02, 1.05, 1.10]):
+            ys_o, es_o = [], []
+            for yv in pts:
+                m = [r for r in all_y[yv]["frequency_sweep"] if abs(float(r["frequency_MHz"]) - fm) < 1e-6]
+                if m and m[0].get("field_status") == "stable":
+                    ys_o.append(yv)
+                    es_o.append(float(m[0]["relative_error_percent"]))
+            lbl = f"${fm:.1f}\\ \\mathrm{{MHz}}$" if pts[0] < 1.0 and fm in (0.2, 0.5, 1.0) else None
+            ax_d.plot(ys_o, es_o, color=col, linewidth=lw, alpha=0.88, label=lbl)
+            ax_d.scatter(ys_o, es_o, s=30, color=col, edgecolors="white", linewidths=0.65, zorder=4)
 
-    def get_err(yv, freq):
-        row = next(r for r in all_results[yv]["frequency_sweep"] if abs(r["frequency_MHz"] - freq) < 1e-6)
-        return row["relative_error_percent"] if _is_valid_row(row) else None
+    ax_d.annotate("0.2–1.0 MHz\ncollapse\n($\\omega^{y-1}\\approx 1$)", xy=(1.012, -52.0), xytext=(1.018, 42.0),
+                  fontsize=9.8, color=N["ink"], fontweight="semibold", arrowprops=dict(arrowstyle="->", lw=0.95, color=N["navy"]))
+    ax_d.set_xlim(0.89, 1.12)
+    ax_d.set_ylim(-75, 232)
+    ax_d.set_xlabel(r"Power-law exponent $y$")
+    ax_d.set_ylabel(r"Relative error vs $\alpha_{\mathrm{lit}} f$ (%)")
+    ax_d.legend(loc="upper right", fontsize=9.4, handlelength=1.2)
+    return fig
 
-    target_f0 = alpha_lit_dB_cm_MHz * fixed_frequency
-    ana_l_y = [0.90 + i * (0.984 - 0.90) / 80 for i in range(81)]
-    ana_r_y = [1.008 + i * (1.10 - 1.008) / 80 for i in range(81)]
-    ana_l_e = [100.0 * (treeby_actual_attenuation_db_cm(fixed_frequency, matched_alpha_coeff(alpha_lit_dB_cm_MHz, yv, fixed_frequency), yv, c_bone) - target_f0) / target_f0 for yv in ana_l_y]
-    ana_r_e = [100.0 * (treeby_actual_attenuation_db_cm(fixed_frequency, matched_alpha_coeff(alpha_lit_dB_cm_MHz, yv, fixed_frequency), yv, c_bone) - target_f0) / target_f0 for yv in ana_r_y]
 
-    fig, ax = plt.subplots(figsize=(8.4, 5.2))
-    ax.axhspan(-5, 5, color="#d9ead3", alpha=0.45, label="within ±5%")
-    ax.axvspan(0.986, 1.00, color="#fddbc7", alpha=0.65, label="y=0.99 blow-up (M ≤ 0)")
-    ax.plot(ana_l_y, ana_l_e, "--", color="#1f78b4", lw=1.6, label="analytical PDE theory")
-    ax.plot(ana_r_y, ana_r_e, "--", color="#1f78b4", lw=1.6)
-    ax.plot(left_y, [get_err(y, fixed_frequency) for y in left_y], "o", color="#b2182b", ms=6.5, label="k-Wave default (stable)")
-    ax.plot(right_y, [get_err(y, fixed_frequency) for y in right_y], "o", color="#b2182b", ms=6.5)
-    err_100 = get_err(1.00, fixed_frequency)
-    ax.scatter([1.00], [err_100], marker="x", color="#111111", s=65, lw=2, zorder=5, label="y=1.00 (no_dispersion)")
-    ax.axhline(0, color="#444", lw=0.8)
-    ax.axvline(1.0, color="#777", ls=":", lw=1)
-    ax.set_xlabel("Power-law exponent y")
-    ax.set_ylabel("Relative attenuation error at 0.5 MHz (%)")
-    ax.set_title("Fixed 500 kHz: default dispersion vs analytical PDE theory (no cross-singularity join)")
-    ax.grid(alpha=0.25)
-    ax.legend(frameon=False, fontsize=8.5)
-    fig.tight_layout()
-    fig.savefig(FIGURES / "fixed_500khz_error_vs_y.png", dpi=200)
-    plt.close(fig)
+def make_near_y1_freq_error(results_dir: str) -> plt.Figure:
+    fig, ax_b = plt.subplots(figsize=(5.2, 3.6))
+    specs = [
+        ("near_y_frequency_y0p98.json", 0.98, False, N["crimson"], "o", "$y=0.98$"),
+        ("y1_no_dispersion_fullband.json", 1.00, True, N["teal"], "*", "$y=1.00$"),
+        ("near_y_frequency_y1p02.json", 1.02, False, N["amber"], "s", "$y=1.02$"),
+        ("near_y_frequency_y1p01.json", 1.01, False, N["navy"], "D", "$y=1.01$"),
+    ]
+    f_dense = np.linspace(0.20, 1.00, 120)
+    ax_b.plot([0.18, 1.00], [0.0, 0.0], color=N["guide"], linewidth=0.85, zorder=1)
 
-    # 3. Other fixed frequencies: plot ONLY stable points, split left/right of y=1, mark y=1.0 as 'x'
-    scan_frequencies = (0.2, 0.3, 0.4, 0.6, 0.8, 1.0)
-    frequency_colors = ("#377eb8", "#4daf4a", "#984ea3", "#ff7f00", "#e41a1c", "#a65628")
-    fig, ax = plt.subplots(figsize=(8.8, 5.6))
-    ax.axvspan(0.986, 1.00, color="#fddbc7", alpha=0.55, label="y=0.99 blow-up (excluded)")
-    for frequency, color in zip(scan_frequencies, frequency_colors):
-        left_pts = [(y, get_err(y, frequency)) for y in left_y if get_err(y, frequency) is not None]
-        right_pts = [(y, get_err(y, frequency)) for y in right_y if get_err(y, frequency) is not None]
-        ax.plot([p[0] for p in left_pts], [p[1] for p in left_pts], "o-", color=color, lw=1.8, ms=4.5, label=f"{frequency:g} MHz")
-        ax.plot([p[0] for p in right_pts], [p[1] for p in right_pts], "o-", color=color, lw=1.8, ms=4.5)
-        e1 = get_err(1.00, frequency)
-        if e1 is not None:
-            ax.scatter([1.0], [e1], marker="x", color=color, s=40, zorder=5)
-    ax.axhspan(-5, 5, color="#d9ead3", alpha=0.45, label="within ±5%")
-    ax.axhline(0, color="#444", lw=0.8)
-    ax.axvline(1, color="#777", ls=":", lw=1)
-    ax.set_xlabel("Power-law exponent y")
-    ax.set_ylabel("Relative attenuation error (%)")
-    ax.set_title("Fixed-frequency y scans near y=1 (diverged y=0.99 excluded)")
-    ax.scatter([], [], marker="x", color="#444", label="y=1: no_dispersion")
-    ax.grid(alpha=0.25)
-    ax.legend(ncol=2, frameon=False, fontsize=9)
-    fig.tight_layout()
-    fig.savefig(FIGURES / "other_frequencies_error_vs_y.png", dpi=200)
-    plt.close(fig)
+    end_b = []
+    for fname, yv, no_disp, col, mk, _ in specs:
+        d = _load(results_dir, fname)
+        fs = np.array([float(r["frequency_MHz"]) for r in d["frequency_sweep"]])
+        errs = np.array([float(r["relative_error_percent"]) for r in d["frequency_sweep"]])
+        if not no_disp:
+            cf = C.matched_alpha_coeff(C.alpha_lit_dB_cm_MHz, yv, 0.5)
+            pde_c = [100.0 * (C.treeby_self_consistent_dispersion(float(fm), cf, yv, 3100.0)[0] - C.alpha_lit_dB_cm_MHz * float(fm)) / (C.alpha_lit_dB_cm_MHz * float(fm)) for fm in f_dense]
+            ax_b.plot(f_dense, pde_c, linestyle="--", linewidth=1.2, color=col, alpha=0.55)
+        ax_b.plot(fs, errs, color=col, linewidth=1.8)
+        sz = 88 if mk == "*" else 40
+        ax_b.scatter(fs, errs, s=sz, marker=mk, color=col, edgecolors="white" if mk != "*" else "none", linewidths=0.8, zorder=4)
+        end_b.append(float(errs[-1]))
+
+    adj_b = resolve_vertical_positions(end_b, min_gap=32.0)
+    for (_, _, _, col, _, lbl), _, py in zip(specs, end_b, adj_b):
+        ax_b.text(1.03, py, lbl, fontsize=10.0, color=col, fontweight="semibold", va="center", ha="left")
+
+    ax_b.plot([], [], color=N["ink"], linewidth=1.8, label="k-Wave")
+    ax_b.plot([], [], color=N["ink"], linewidth=1.2, linestyle="--", label="Exact PDE")
+    ax_b.legend(loc="center left", bbox_to_anchor=(0.02, 0.44), fontsize=9.4, handlelength=1.2)
+    ax_b.set_xlim(0.18, 1.25)
+    ax_b.set_ylim(-76, 225)
+    ax_b.set_xlabel(r"Frequency $f$ ($\mathrm{MHz}$)")
+    ax_b.set_ylabel(r"Relative error (%)")
+    return fig
+
+
+def main() -> None:
+    apply_nature_style()
+    results_dir = os.path.join(REPO_ROOT, "results")
+    figures_dir = os.path.join(REPO_ROOT, "figures")
+    sing_scan = _load(results_dir, "singularity_scan.json")
+    n_sweep = _load(results_dir, "results_n_sweep.json")
+    for name, fig in [
+        ("fixed_500khz_error_vs_y.png", make_fixed_500khz(sing_scan)),
+        ("other_frequencies_error_vs_y.png", make_other_frequencies(results_dir, n_sweep)),
+        ("near_y1_frequency_error.png", make_near_y1_freq_error(results_dir)),
+    ]:
+        print("Wrote", save_nature_fig(fig, os.path.join(figures_dir, name)))
 
 
 if __name__ == "__main__":

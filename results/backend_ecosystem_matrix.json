@@ -1,0 +1,33 @@
+{
+  "hdf5_serialization_finding": "kspaceFirstOrder_saveToDisk.m converts medium.alpha_coeff and medium.alpha_power into pre-scaled absorb_tau and absorb_eta (with tan(pi*y/2)) before writing the HDF5 input file, and both C++ binaries (kspaceFirstOrder-OMP and kspaceFirstOrder-CUDA) explicitly guard against alpha_power == 1.0 while ignoring MATLAB-only medium.alpha_mode = 'no_dispersion' when serialized via standard C++ flags. Because k-wave-python executes simulations exclusively through the HDF5 + C++/CUDA binary pipeline, 100% of k-wave-python workflows inherit the exact same y = 1 rejection and near-y = 1 dispersion trap.",
+  "backends": [
+    {
+      "backend": "MATLAB CPU (kspaceFirstOrder1D/2D/3D)",
+      "exact_y1_nodisp": "Supported (-0.49% att, cp = 3103 m/s)",
+      "near_y1_default": "Distorted (-57% to +190%) or Hadamard blow-up (y=0.99)",
+      "fitPowerLawParams": "Amplitude fixed, +55% to +104% cp focal aberration",
+      "routeA_y2_matched": "Safe & exact at f0 (-1.14% att, cp = 3103 m/s)"
+    },
+    {
+      "backend": "C++ OpenMP CPU (kspaceFirstOrder-OMP)",
+      "exact_y1_nodisp": "Rejected (alpha_power == 1.0 guard in C++ binary)",
+      "near_y1_default": "Distorted / Hadamard blow-up (identical PDE)",
+      "fitPowerLawParams": "+55% to +104% cp focal aberration",
+      "routeA_y2_matched": "Safe & exact at f0 (recommended)"
+    },
+    {
+      "backend": "CUDA GPU (kspaceFirstOrder-CUDA v1.3)",
+      "exact_y1_nodisp": "Rejected (y=1) & ignores no_dispersion (+56.7% at y=1.01)",
+      "near_y1_default": "+56.7% peak excess (y=1.01); 1.09e30 Pa blow-up (y=0.99)",
+      "fitPowerLawParams": "+55% to +104% cp focal aberration",
+      "routeA_y2_matched": "Safe & exact at f0 (+0.7% 3-D peak, zero cp shift)"
+    },
+    {
+      "backend": "k-wave-python (HDF5 -> OMP / CUDA binaries)",
+      "exact_y1_nodisp": "Rejected by underlying C++/CUDA binaries",
+      "near_y1_default": "Distorted / Hadamard blow-up",
+      "fitPowerLawParams": "+55% to +104% cp focal aberration",
+      "routeA_y2_matched": "Safe, CT-voxel stable, & GPU-portable (recommended)"
+    }
+  ]
+}
