@@ -291,6 +291,7 @@ python src/simulate_1d.py
 # 第 2 层：基于已提交 JSON 重绘全部 17 张图表
 python src/run_experiments.py --plot-only
 python src/plot_near_y1_frequency_scan.py
+python src/plot_v12_extensions.py
 
 # 可选：用纯 Python k 空间求解器重跑第四部分 1-D/2-D 异质聚焦与宽带实验
 python src/run_v12_transcranial_and_broadband.py

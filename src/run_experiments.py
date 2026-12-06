@@ -610,8 +610,8 @@ def make_fig9_fitpowerlaw_audit(sing_scan: list, fit_audit: dict, res_y1: dict, 
               100.0 * (3135.2 - C.c_bone) / C.c_bone,
               100.0 * (float(res_y2["calibration"]["corrected"]["measured_phase_speed_m_s"]) - C.c_bone) / C.c_bone]
 
-    fit_err = [float(fit_by_y[yv]["relative_error_percent"]) for yv in y_vals]
-    fit_cp = [float(fit_by_y[yv]["phase_speed_error_percent"]) for yv in y_vals]
+    fit_err = [float(fit_by_y[yv]["attenuation_error_percent"]) for yv in y_vals]
+    fit_cp = [float(fit_by_y[yv]["phase_speed_shift_percent"]) for yv in y_vals]
     y1_err = float(res_y1["calibration"]["corrected"]["relative_error_percent"])
     y1_cp = 100.0 * (float(res_y1["calibration"]["corrected"]["measured_phase_speed_m_s"]) - C.c_bone) / C.c_bone
 

@@ -292,6 +292,7 @@ python src/simulate_1d.py
 # Tier 2: regenerate all 17 figures from committed results/*.json
 python src/run_experiments.py --plot-only
 python src/plot_near_y1_frequency_scan.py
+python src/plot_v12_extensions.py
 
 # Optional: re-run Part 4 1-D/2-D heterogeneous & broadband k-space solver in pure Python
 python src/run_v12_transcranial_and_broadband.py

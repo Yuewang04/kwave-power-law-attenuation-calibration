@@ -36,14 +36,29 @@ jobs:
         run: |
           python src/plot_near_y1_frequency_scan.py
 
-      - name: Validate generated figures exist
+      - name: Reproduce v1.2.0 graphical abstract & Part 4 figures
         run: |
-          test -f figures/fig1_calibration_bar.png
-          test -f figures/fig2_frequency_sweep.png
-          test -f figures/fig3_error_vs_n.png
-          test -f figures/fig4_exponent_summary.png
-          test -f figures/fig5_y1_sensitivity.png
-          test -f figures/fig6_y11_frequency_scan.png
-          test -f figures/near_y1_frequency_error.png
-          test -f figures/fixed_500khz_error_vs_y.png
-          test -f figures/other_frequencies_error_vs_y.png
+          python src/plot_v12_extensions.py
+
+      - name: Validate all 17 generated figures exist
+        run: |
+          for f in \
+            figures/fig0_graphical_abstract.png \
+            figures/fig1_calibration_bar.png \
+            figures/fig2_frequency_sweep.png \
+            figures/fig3_error_vs_n.png \
+            figures/fig4_exponent_summary.png \
+            figures/fig5_y1_sensitivity.png \
+            figures/fig6_y11_frequency_scan.png \
+            figures/fig7_wavepacket_and_phase_diagram.png \
+            figures/fig8_scaling_and_convergence.png \
+            figures/fig9_fitpowerlaw_workaround_audit.png \
+            figures/fig10_cortical_bone_and_cuda.png \
+            figures/fig11_transcranial_focusing_aberration.png \
+            figures/fig12_broadband_pulse_and_causality.png \
+            figures/fig13_multitissue_ct_voxel_stability.png \
+            figures/fixed_500khz_error_vs_y.png \
+            figures/near_y1_frequency_error.png \
+            figures/other_frequencies_error_vs_y.png; do
+            test -s "$f" || { echo "Missing or empty: $f"; exit 1; }
+          done
