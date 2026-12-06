@@ -217,7 +217,7 @@ $$
 
 ## 第四部分：二维异质经颅聚焦、宽带因果律、CT 多组织体素稳定性与跨后端生态
 
-为彻底打通从一维均匀介质机理到真实经颅超声仿真的证据链，**v1.2.0** 进一步补充了二维异质曲率颅骨聚焦（参照 [Aubry et al., 2022](https://doi.org/10.1121/10.0013426)）、宽带短脉冲 Kramers–Kronig 因果律边界（[Treeby & Cox, 2010](https://doi.org/10.1121/1.3377056)）、CT 多组织体素局部失稳（[Singh et al., 2024](https://doi.org/10.1038/s41598-024-51623-5)）及 C++/Python 生态核验（**求解器来源说明：** 第一至三部分及 3D CUDA 数据为本地 MATLAB R2026a + RTX 4090 D 实测结果；第四部分异质聚焦、宽带脉冲与 CT 板障数据由经 MATLAB 基准验证误差 `0.00%–0.14%` 以内的纯 Python 交错网格 k 空间伪谱求解器 `src/run_v12_transcranial_and_broadband.py` 计算生成，并同步提供原生 MATLAB 复现脚本 `src/matlab/run_transcranial_and_broadband_v12.m` 供本地重跑校验）。
+为彻底打通从一维均匀介质机理到真实经颅超声仿真的证据链，**v1.2.0** 进一步补充了二维异质曲率颅骨聚焦（参照 [Aubry et al., 2022](https://doi.org/10.1121/10.0013426)）、宽带短脉冲 Kramers–Kronig 因果律边界（[Treeby & Cox, 2010](https://doi.org/10.1121/1.3377056)）、CT 多组织体素局部失稳（[Singh et al., 2024](https://doi.org/10.1038/s41598-024-51623-5)）及 C++/Python 生态核验（**原生 MATLAB + k-Wave 实测验证（`Native MATLAB 26.2.0.3476561 (R2026b) Update 3 + k-Wave (kspaceFirstOrder1D / kspaceFirstOrder2D)`，`src/matlab/run_transcranial_and_broadband_v12.m`）**）。
 
 ### 1. 二维异质水—颅骨聚焦声场与一维骨板 Fabry–Pérot 透射基准
 

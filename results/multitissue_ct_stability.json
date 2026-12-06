@@ -1,4 +1,5 @@
 {
+  "solver_provenance": "Native MATLAB 26.2.0.3476561 (R2026b) Update 3 + k-Wave (kspaceFirstOrder1D / kspaceFirstOrder2D)",
   "tissue_matrix": [
     {
       "global_y": 1.02,
@@ -6,34 +7,34 @@
         "Brain": {
           "alpha_coeff": 0.5881,
           "target_db_cm": 0.29,
-          "actual_db_cm": 0.2621,
-          "att_err_pct": -9.63,
+          "actual_db_cm": 0.2623,
+          "att_err_pct": -9.54,
           "cp_ms": 1623.6,
           "cp_shift_pct": 5.09
         },
         "Cortical": {
           "alpha_coeff": 1.8935,
           "target_db_cm": 0.9337,
-          "actual_db_cm": 0.5535,
-          "att_err_pct": -40.72,
-          "cp_ms": 4008.2,
+          "actual_db_cm": 0.5557,
+          "att_err_pct": -40.49,
+          "cp_ms": 4008.4,
           "cp_shift_pct": 29.3
         },
         "Diploe_5": {
           "alpha_coeff": 5.0698,
           "target_db_cm": 2.5,
-          "actual_db_cm": 1.0076,
-          "att_err_pct": -59.7,
-          "cp_ms": 3909.3,
-          "cp_shift_pct": 56.37
+          "actual_db_cm": 1.0132,
+          "att_err_pct": -59.47,
+          "cp_ms": 3910.1,
+          "cp_shift_pct": 56.4
         },
         "Diploe_10": {
           "alpha_coeff": 10.1396,
-          "target_db_cm": 5.0,
-          "actual_db_cm": 1.3874,
-          "att_err_pct": -72.25,
-          "cp_ms": 4136.3,
-          "cp_shift_pct": 88.01
+          "target_db_cm": 5,
+          "actual_db_cm": 1.3964,
+          "att_err_pct": -72.07,
+          "cp_ms": 4138.1,
+          "cp_shift_pct": 88.1
         }
       }
     },
@@ -43,34 +44,34 @@
         "Brain": {
           "alpha_coeff": 0.6005,
           "target_db_cm": 0.29,
-          "actual_db_cm": 0.2778,
-          "att_err_pct": -4.2,
+          "actual_db_cm": 0.2781,
+          "att_err_pct": -4.1,
           "cp_ms": 1576.9,
           "cp_shift_pct": 2.06
         },
         "Cortical": {
           "alpha_coeff": 1.9333,
           "target_db_cm": 0.9337,
-          "actual_db_cm": 0.7282,
-          "att_err_pct": -22.01,
-          "cp_ms": 3490.9,
-          "cp_shift_pct": 12.61
+          "actual_db_cm": 0.7319,
+          "att_err_pct": -21.61,
+          "cp_ms": 3491.2,
+          "cp_shift_pct": 12.62
         },
         "Diploe_5": {
           "alpha_coeff": 5.1763,
           "target_db_cm": 2.5,
-          "actual_db_cm": 1.5547,
-          "att_err_pct": -37.81,
-          "cp_ms": 3138.5,
-          "cp_shift_pct": 25.54
+          "actual_db_cm": 1.5681,
+          "att_err_pct": -37.28,
+          "cp_ms": 3139.5,
+          "cp_shift_pct": 25.58
         },
         "Diploe_10": {
           "alpha_coeff": 10.3526,
-          "target_db_cm": 5.0,
-          "actual_db_cm": 2.4182,
-          "att_err_pct": -51.64,
-          "cp_ms": 3117.8,
-          "cp_shift_pct": 41.72
+          "target_db_cm": 5,
+          "actual_db_cm": 2.4457,
+          "att_err_pct": -51.09,
+          "cp_ms": 3120.1,
+          "cp_shift_pct": 41.82
         }
       }
     },
@@ -80,34 +81,34 @@
         "Brain": {
           "alpha_coeff": 0.6216,
           "target_db_cm": 0.29,
-          "actual_db_cm": 0.2835,
-          "att_err_pct": -2.23,
+          "actual_db_cm": 0.2838,
+          "att_err_pct": -2.13,
           "cp_ms": 1560.9,
           "cp_shift_pct": 1.03
         },
         "Cortical": {
           "alpha_coeff": 2.0015,
           "target_db_cm": 0.9337,
-          "actual_db_cm": 0.8141,
-          "att_err_pct": -12.81,
-          "cp_ms": 3300.1,
-          "cp_shift_pct": 6.45
+          "actual_db_cm": 0.8188,
+          "att_err_pct": -12.31,
+          "cp_ms": 3300.4,
+          "cp_shift_pct": 6.46
         },
         "Diploe_5": {
           "alpha_coeff": 5.3589,
           "target_db_cm": 2.5,
-          "actual_db_cm": 1.8992,
-          "att_err_pct": -24.03,
-          "cp_ms": 2835.3,
-          "cp_shift_pct": 13.41
+          "actual_db_cm": 1.9191,
+          "att_err_pct": -23.24,
+          "cp_ms": 2836.3,
+          "cp_shift_pct": 13.45
         },
         "Diploe_10": {
           "alpha_coeff": 10.7177,
-          "target_db_cm": 5.0,
-          "actual_db_cm": 3.2153,
-          "att_err_pct": -35.69,
-          "cp_ms": 2695.0,
-          "cp_shift_pct": 22.5
+          "target_db_cm": 5,
+          "actual_db_cm": 3.2638,
+          "att_err_pct": -34.72,
+          "cp_ms": 2697.6,
+          "cp_shift_pct": 22.62
         }
       }
     },
@@ -117,34 +118,34 @@
         "Brain": {
           "alpha_coeff": 0.6662,
           "target_db_cm": 0.29,
-          "actual_db_cm": 0.2865,
-          "att_err_pct": -1.2,
+          "actual_db_cm": 0.2868,
+          "att_err_pct": -1.1,
           "cp_ms": 1552.8,
           "cp_shift_pct": 0.5
         },
         "Cortical": {
           "alpha_coeff": 2.1452,
           "target_db_cm": 0.9337,
-          "actual_db_cm": 0.866,
-          "att_err_pct": -7.25,
-          "cp_ms": 3199.2,
-          "cp_shift_pct": 3.2
+          "actual_db_cm": 0.8712,
+          "att_err_pct": -6.7,
+          "cp_ms": 3199.5,
+          "cp_shift_pct": 3.21
         },
         "Diploe_5": {
           "alpha_coeff": 5.7435,
           "target_db_cm": 2.5,
-          "actual_db_cm": 2.1398,
-          "att_err_pct": -14.41,
-          "cp_ms": 2669.1,
-          "cp_shift_pct": 6.76
+          "actual_db_cm": 2.1646,
+          "att_err_pct": -13.42,
+          "cp_ms": 2670.1,
+          "cp_shift_pct": 6.8
         },
         "Diploe_10": {
           "alpha_coeff": 11.487,
-          "target_db_cm": 5.0,
-          "actual_db_cm": 3.8602,
-          "att_err_pct": -22.8,
-          "cp_ms": 2454.6,
-          "cp_shift_pct": 11.57
+          "target_db_cm": 5,
+          "actual_db_cm": 3.9285,
+          "att_err_pct": -21.43,
+          "cp_ms": 2457.1,
+          "cp_shift_pct": 11.69
         }
       }
     },
@@ -154,47 +155,47 @@
         "Brain": {
           "alpha_coeff": 0.8202,
           "target_db_cm": 0.29,
-          "actual_db_cm": 0.2886,
-          "att_err_pct": -0.49,
+          "actual_db_cm": 0.2888,
+          "att_err_pct": -0.41,
           "cp_ms": 1547.5,
           "cp_shift_pct": 0.16
         },
         "Cortical": {
           "alpha_coeff": 2.641,
           "target_db_cm": 0.9337,
-          "actual_db_cm": 0.9049,
-          "att_err_pct": -3.09,
-          "cp_ms": 3132.9,
-          "cp_shift_pct": 1.06
+          "actual_db_cm": 0.9095,
+          "att_err_pct": -2.6,
+          "cp_ms": 3133.1,
+          "cp_shift_pct": 1.07
         },
         "Diploe_5": {
           "alpha_coeff": 7.0711,
           "target_db_cm": 2.5,
-          "actual_db_cm": 2.339,
-          "att_err_pct": -6.44,
-          "cp_ms": 2557.2,
-          "cp_shift_pct": 2.29
+          "actual_db_cm": 2.363,
+          "att_err_pct": -5.48,
+          "cp_ms": 2557.9,
+          "cp_shift_pct": 2.31
         },
         "Diploe_10": {
           "alpha_coeff": 14.1421,
-          "target_db_cm": 5.0,
-          "actual_db_cm": 4.4593,
-          "att_err_pct": -10.81,
-          "cp_ms": 2288.5,
-          "cp_shift_pct": 4.02
+          "target_db_cm": 5,
+          "actual_db_cm": 4.5333,
+          "att_err_pct": -9.33,
+          "cp_ms": 2290.3,
+          "cp_shift_pct": 4.1
         }
       }
     },
     {
-      "global_y": 2.0,
+      "global_y": 2,
       "tissues": {
         "Brain": {
           "alpha_coeff": 1.16,
           "target_db_cm": 0.29,
           "actual_db_cm": 0.29,
-          "att_err_pct": -0.0,
-          "cp_ms": 1545.0,
-          "cp_shift_pct": 0.0
+          "att_err_pct": -0,
+          "cp_ms": 1545,
+          "cp_shift_pct": 0
         },
         "Cortical": {
           "alpha_coeff": 3.7349,
@@ -205,16 +206,16 @@
           "cp_shift_pct": 0.02
         },
         "Diploe_5": {
-          "alpha_coeff": 10.0,
+          "alpha_coeff": 10,
           "target_db_cm": 2.5,
           "actual_db_cm": 2.4967,
           "att_err_pct": -0.13,
-          "cp_ms": 2502.0,
+          "cp_ms": 2502,
           "cp_shift_pct": 0.08
         },
         "Diploe_10": {
-          "alpha_coeff": 20.0,
-          "target_db_cm": 5.0,
+          "alpha_coeff": 20,
+          "target_db_cm": 5,
           "actual_db_cm": 4.9798,
           "att_err_pct": -0.4,
           "cp_ms": 2205.4,
@@ -227,18 +228,18 @@
     {
       "label": "Homogeneous cortical skull (y = 0.95)",
       "y": 0.95,
-      "alpha_diploe_lit": 1.867466,
+      "alpha_diploe_lit": 1.867466272183983,
       "diverged": false,
-      "max_abs_pressure_pa": 0.0012635458727193428,
+      "max_abs_pressure_pa": 1.8938318034083819,
       "core_M_at_k0": 0.7304,
       "core_M_at_kmin": 0.6864
     },
     {
       "label": "CT 3-layer skull w/ diploe 6.0 (y = 0.95)",
       "y": 0.95,
-      "alpha_diploe_lit": 6.0,
+      "alpha_diploe_lit": 6,
       "diverged": false,
-      "max_abs_pressure_pa": 0.0015326126781441476,
+      "max_abs_pressure_pa": 2.2970028030227065,
       "core_M_at_k0": 0.3015,
       "core_M_at_kmin": 0.1786
     },
@@ -246,19 +247,19 @@
       "label": "CT 3-layer skull w/ diploe 9.5 (y = 0.95)",
       "y": 0.95,
       "alpha_diploe_lit": 9.5,
-      "diverged": false,
-      "max_abs_pressure_pa": 8.790590748190971e+61,
+      "diverged": true,
+      "max_abs_pressure_pa": 4.4066849740964278E+64,
       "core_M_at_k0": -0.1059,
       "core_M_at_kmin": -0.3006
     },
     {
       "label": "CT 3-layer skull w/ diploe 9.5 (Route A: y = 2.0)",
-      "y": 2.0,
+      "y": 2,
       "alpha_diploe_lit": 9.5,
       "diverged": false,
-      "max_abs_pressure_pa": 0.0013829322429829123,
-      "core_M_at_k0": 1.0,
-      "core_M_at_kmin": 1.0
+      "max_abs_pressure_pa": 2.07310792001141,
+      "core_M_at_k0": 1,
+      "core_M_at_kmin": 1
     }
   ],
   "stability_boundary_c2500": {

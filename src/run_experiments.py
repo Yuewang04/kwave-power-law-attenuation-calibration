@@ -1,4 +1,4 @@
-"""Regenerate primary and v1.1.0 diagnostic figures (fig1 through fig10) in Nature style from results/*.json."""
+"""Regenerate primary and v1.1.0 diagnostic figures (fig1 through fig10) from results/*.json."""
 from __future__ import annotations
 
 import argparse
@@ -20,7 +20,7 @@ if THIS_DIR not in sys.path:
     sys.path.insert(0, THIS_DIR)
 
 import constants as C
-from plot_style import NATURE as N, apply_nature_style, panel_tag, resolve_vertical_positions, save_nature_fig
+from plot_style import PALETTE as N, apply_plot_style, panel_tag, resolve_vertical_positions, save_figure
 
 
 def _load(results_dir: str, name: str):
@@ -97,7 +97,7 @@ def _simulate_1d_trace(f_MHz: float, coeff: float, y: float, mode: str = "defaul
 
 
 def make_fig1(res_y2: dict, n_sweep: list) -> plt.Figure:
-    """Figure 1: Reference-frequency calibration comparison + Beer-Lambert spatial decay (1x2 Nature pair)."""
+    """Figure 1: Reference-frequency calibration comparison + Beer-Lambert spatial decay (1x2)."""
     by_y = {round(float(item["n"]), 3): item for item in n_sweep if "frequency_sweep" in item}
     fig = plt.figure(figsize=(7.6, 3.5))
     gs = gridspec.GridSpec(1, 2, figure=fig, width_ratios=[1.0, 1.05], wspace=0.44)
@@ -725,7 +725,7 @@ def make_fig10_bone_and_cuda(bone_ex: dict) -> plt.Figure:
 
 
 def regenerate_all_figures(results_dir: str, figures_dir: str) -> list[str]:
-    apply_nature_style()
+    apply_plot_style()
     res_y2 = _load(results_dir, "results.json")
     n_sweep = _load(results_dir, "results_n_sweep.json")
     sing_scan = _load(results_dir, "singularity_scan.json")
@@ -748,7 +748,7 @@ def regenerate_all_figures(results_dir: str, figures_dir: str) -> list[str]:
         ("fig9_fitpowerlaw_workaround_audit.png", make_fig9_fitpowerlaw_audit(sing_scan, fit_audit, res_y1, res_y2)),
         ("fig10_cortical_bone_and_cuda.png", make_fig10_bone_and_cuda(bone_ex)),
     ]
-    return [save_nature_fig(fig, os.path.join(figures_dir, name)) for name, fig in specs]
+    return [save_figure(fig, os.path.join(figures_dir, name)) for name, fig in specs]
 
 
 def main() -> None:

@@ -1,4 +1,4 @@
-"""Generate the 4 new v1.2.0 Nature Biomedical Engineering figures:
+"""Generate the 4 v1.2.0 extension figures:
 - fig0_graphical_abstract.png (PDE pole mechanism + cross-backend & multi-physics scorecard)
 - fig11_transcranial_focusing_aberration.png (2-D heterogeneous transcranial focusing & 1-D slab Fabry-Perot sweep)
 - fig12_broadband_pulse_and_causality.png (2-cycle broadband pulse KK causality & cycle-count operating envelope)
@@ -21,7 +21,7 @@ if THIS_DIR not in sys.path:
     sys.path.insert(0, THIS_DIR)
 
 import constants as C
-from plot_style import NATURE as N, apply_nature_style, panel_tag, save_nature_fig
+from plot_style import PALETTE as N, apply_plot_style, panel_tag, save_figure
 
 
 def _load(results_dir: str, name: str):
@@ -410,7 +410,7 @@ def make_fig13_multitissue_ct_stability(mt_data: dict) -> plt.Figure:
 
 
 def regenerate_v12_figures(results_dir: str, figures_dir: str) -> list[str]:
-    apply_nature_style()
+    apply_plot_style()
     foc_data = _load(results_dir, "transcranial_focusing_2d.json")
     bb_data = _load(results_dir, "broadband_pulse_causality.json")
     mt_data = _load(results_dir, "multitissue_ct_stability.json")
@@ -421,7 +421,7 @@ def regenerate_v12_figures(results_dir: str, figures_dir: str) -> list[str]:
         ("fig12_broadband_pulse_and_causality.png", make_fig12_broadband_causality(bb_data)),
         ("fig13_multitissue_ct_voxel_stability.png", make_fig13_multitissue_ct_stability(mt_data)),
     ]
-    return [save_nature_fig(fig, os.path.join(figures_dir, name)) for name, fig in specs]
+    return [save_figure(fig, os.path.join(figures_dir, name)) for name, fig in specs]
 
 
 def main() -> None:

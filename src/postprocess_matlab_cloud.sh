@@ -50,11 +50,11 @@ pdflatex -interaction=nonstopmode report.tex
 pdflatex -interaction=nonstopmode report.tex
 pdflatex -interaction=nonstopmode report.tex
 
-git config user.name "github-actions[bot]"
-git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+git config user.name "Yue Wang"
+git config user.email "314961674+Yuewang04@users.noreply.github.com"
 git add results/*.json figures/*.png README.md README_ZH.md report.tex report.pdf
 if ! git diff --staged --quiet; then
-  git commit -m "chore(benchmarks): update Part 4 JSONs, 17 Nature figures, and PDF from native MATLAB + k-Wave cloud server"
+  git commit -m "Update Part 4 benchmark results, figures, and report PDF"
   git pull --rebase origin main
   git push origin main
 fi

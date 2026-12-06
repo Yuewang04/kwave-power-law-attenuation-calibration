@@ -1,4 +1,4 @@
-"""Minimalist Nature style calibrated at true 7.8-in width so fonts stay optically large on GitHub & PDF."""
+"""Shared publication figure style calibrated at 7.8-in width."""
 from __future__ import annotations
 
 import os
@@ -8,7 +8,7 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 
-NATURE = {
+PALETTE = {
     "ink": "#0F172A",
     "axis": "#1E293B",
     "tick": "#334155",
@@ -37,7 +37,7 @@ FREQ_SEQ = [
 ]
 
 
-def apply_nature_style() -> None:
+def apply_plot_style() -> None:
     mpl.rcParams.update({
         "figure.dpi": 180,
         "savefig.dpi": 360,
@@ -48,18 +48,18 @@ def apply_nature_style() -> None:
         "font.family": "sans-serif",
         "font.sans-serif": ["Inter", "DejaVu Sans", "Arial"],
         "mathtext.fontset": "stixsans",
-        "axes.edgecolor": NATURE["axis"],
+        "axes.edgecolor": PALETTE["axis"],
         "axes.linewidth": 0.95,
         "axes.labelsize": 11.8,
         "axes.labelweight": "medium",
-        "axes.labelcolor": NATURE["ink"],
+        "axes.labelcolor": PALETTE["ink"],
         "axes.spines.top": False,
         "axes.spines.right": False,
         "axes.grid": False,
         "xtick.labelsize": 10.5,
         "ytick.labelsize": 10.5,
-        "xtick.color": NATURE["tick"],
-        "ytick.color": NATURE["tick"],
+        "xtick.color": PALETTE["tick"],
+        "ytick.color": PALETTE["tick"],
         "xtick.direction": "out",
         "ytick.direction": "out",
         "xtick.major.size": 3.8,
@@ -79,7 +79,7 @@ def panel_tag(ax: plt.Axes, letter: str, x: float = -0.20, y: float = 1.05) -> N
         transform=ax.transAxes,
         fontsize=15.5,
         fontweight="bold",
-        color=NATURE["ink"],
+        color=PALETTE["ink"],
         va="bottom",
         ha="left",
     )
@@ -106,7 +106,7 @@ def resolve_vertical_positions(y_targets: Sequence[float], min_gap: float) -> np
     return out
 
 
-def save_nature_fig(fig: plt.Figure, path: str, pad: float = 0.10) -> str:
+def save_figure(fig: plt.Figure, path: str, pad: float = 0.10) -> str:
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     fig.savefig(path, dpi=360, bbox_inches="tight", pad_inches=pad)
     plt.close(fig)

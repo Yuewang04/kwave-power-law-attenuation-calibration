@@ -1,4 +1,4 @@
-"""Regenerate the 3 near-y=1 multi-frequency supplementary figures in unified large-font Nature style."""
+"""Regenerate the 3 near-y=1 multi-frequency supplementary figures."""
 from __future__ import annotations
 
 import json
@@ -15,7 +15,7 @@ if THIS_DIR not in sys.path:
     sys.path.insert(0, THIS_DIR)
 
 import constants as C
-from plot_style import FREQ_SEQ, NATURE as N, apply_nature_style, resolve_vertical_positions, save_nature_fig
+from plot_style import FREQ_SEQ, PALETTE as N, apply_plot_style, resolve_vertical_positions, save_figure
 
 
 def _load(results_dir: str, name: str):
@@ -147,7 +147,7 @@ def make_near_y1_freq_error(results_dir: str) -> plt.Figure:
 
 
 def main() -> None:
-    apply_nature_style()
+    apply_plot_style()
     results_dir = os.path.join(REPO_ROOT, "results")
     figures_dir = os.path.join(REPO_ROOT, "figures")
     sing_scan = _load(results_dir, "singularity_scan.json")
@@ -157,7 +157,7 @@ def main() -> None:
         ("other_frequencies_error_vs_y.png", make_other_frequencies(results_dir, n_sweep)),
         ("near_y1_frequency_error.png", make_near_y1_freq_error(results_dir)),
     ]:
-        print("Wrote", save_nature_fig(fig, os.path.join(figures_dir, name)))
+        print("Wrote", save_figure(fig, os.path.join(figures_dir, name)))
 
 
 if __name__ == "__main__":
