@@ -1,0 +1,52 @@
+name: Run Native MATLAB + k-Wave Cloud Benchmarks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/matlab/run_transcranial_and_broadband_v12.m'
+      - '.github/workflows/matlab_cloud_benchmarks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  matlab-kwave-cloud:
+    name: Official MATLAB Cloud Runner + k-Wave v1.4.1
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Clone official k-Wave v1.4.1 toolbox
+        run: git clone --depth 1 --branch v1.4.1 https://github.com/ucl-bug/k-wave.git /tmp/k-wave
+
+      - name: Set up official MathWorks MATLAB
+        uses: matlab-actions/setup-matlab@v3
+
+      - name: Run native MATLAB + k-Wave Part 4 benchmarks
+        uses: matlab-actions/run-command@v3
+        with:
+          command: "if exist('/tmp/k-wave/k-Wave','dir'), addpath('/tmp/k-wave/k-Wave'); else, addpath(genpath('/tmp/k-wave')); end; addpath('src/matlab'); run_transcranial_and_broadband_v12('results');"
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Render 17 Nature figures, compile PDF, and push to main
+        run: bash src/postprocess_matlab_cloud.sh
+
+      - name: Upload verified MATLAB outputs artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: matlab-kwave-verified-outputs
+          path: |
+            results/*.json
+            figures/*.png
+            report.pdf

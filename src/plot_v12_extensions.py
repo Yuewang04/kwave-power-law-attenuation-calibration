@@ -127,7 +127,7 @@ def make_fig0_graphical_abstract() -> plt.Figure:
     ax_b.set_yticklabels(rows, fontsize=9.5)
     ax_b.set_xlim(-0.55, 3.55)
     ax_b.set_ylim(-0.55, 5.20)
-    ax_b.legend(loc="upper center", bbox_to_anchor=(0.48, 1.03), ncol=2, fontsize=8.6, handletextpad=0.3, columnspacing=0.8)
+    ax_b.legend(loc="upper center", bbox_to_anchor=(0.51, 1.03), ncol=2, fontsize=8.6, handletextpad=0.3, columnspacing=0.8)
     panel_tag(ax_b, "b", x=-0.50, y=1.05)
     return fig
 
